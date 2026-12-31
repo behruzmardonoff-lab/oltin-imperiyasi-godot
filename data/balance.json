@@ -1,0 +1,244 @@
+{
+  "starting_state": {
+    "cash": 1200.0,
+    "gold_kg": 0.0,
+    "level": 1,
+    "xp": 0.0,
+    "drilling_rigs": 1,
+    "core_cutting_broken": true,
+    "crushing_broken": true,
+    "own_lab_owned": false,
+    "active_lab_contract": "tezkor_tahlil",
+    "boost_duration_sec": 60.0,
+    "boost_multiplier": 2.0
+  },
+  "economy": {
+    "gold_price_per_kg": 68000.0,
+    "offline_max_seconds": 28800,
+    "offline_efficiency": 0.65,
+    "rig_buy_cost_base": 1400.0,
+    "rig_buy_cost_mult": 1.85,
+    "rig_upgrade_cost_base": 500.0,
+    "rig_upgrade_cost_mult": 1.55,
+    "base_drill_speed_m_per_sec": 4.2,
+    "meters_per_core_sample": 10.0,
+    "survey_duration_sec": 8.0,
+    "xp_per_level_base": 100.0,
+    "xp_per_level_mult": 1.45
+  },
+  "city_hubs": {
+    "baza": {
+      "id": "baza",
+      "name": "1. Baza (Qayta Ishlash)",
+      "short_name": "1. Baza",
+      "position": [0.0, 0.0, 12.0]
+    },
+    "lab": {
+      "id": "lab",
+      "name": "2. Laboratoriya",
+      "short_name": "2. Lab",
+      "position": [-14.0, 0.0, 14.0]
+    },
+    "kontora": {
+      "id": "kontora",
+      "name": "3. Kontora (Boshqaruv)",
+      "short_name": "3. Kontora",
+      "position": [14.0, 0.0, 14.0]
+    }
+  },
+  "base_modules": {
+    "warehouse": {
+      "name": "Markaziy Kern Ombori",
+      "base_capacity": 24,
+      "capacity_per_level": 14,
+      "upgrade_cost_base": 600.0,
+      "upgrade_cost_mult": 1.55
+    },
+    "core_cutting": {
+      "name": "Kern Kesish Sexi",
+      "repair_cost": 350.0,
+      "base_speed": 0.45,
+      "speed_per_level": 0.22,
+      "upgrade_cost_base": 550.0,
+      "upgrade_cost_mult": 1.55
+    },
+    "crushing": {
+      "name": "2-Bosqichli Maydalash (Jag' + Pulverizator)",
+      "repair_cost": 500.0,
+      "base_speed": 0.40,
+      "speed_per_level": 0.20,
+      "upgrade_cost_base": 750.0,
+      "upgrade_cost_mult": 1.58
+    },
+    "transport": {
+      "name": "Kern Tashish Avtoparki",
+      "base_capacity": 6,
+      "capacity_per_level": 4,
+      "base_trip_sec": 7.5,
+      "upgrade_cost_base": 700.0,
+      "upgrade_cost_mult": 1.60
+    }
+  },
+  "lab_contracts": [
+    {
+      "id": "tezkor_tahlil",
+      "name": "Oddiy Tashqi Lab",
+      "description": "Arzon shartnoma, o'rtacha tezlikda tahlil",
+      "cost_per_batch": 220.0,
+      "duration_sec": 12.0,
+      "batch_size": 4,
+      "grade_bonus": 1.0
+    },
+    {
+      "id": "sertifikatli_lab",
+      "name": "Sertifikatli Lab",
+      "description": "Tezroq tahlil va +18% aniqlik bonusi",
+      "cost_per_batch": 620.0,
+      "duration_sec": 8.0,
+      "batch_size": 6,
+      "grade_bonus": 1.18
+    },
+    {
+      "id": "xalqaro_tahlil",
+      "name": "Xalqaro Ekspertiza",
+      "description": "Eng tezkor tahlil va +38% yuqori baho",
+      "cost_per_batch": 1450.0,
+      "duration_sec": 5.0,
+      "batch_size": 8,
+      "grade_bonus": 1.38
+    }
+  ],
+  "own_lab": {
+    "name": "Shaxsiy Laboratoriya",
+    "purchase_cost": 16000.0,
+    "base_duration_sec": 4.5,
+    "base_batch_size": 8,
+    "base_grade_bonus": 1.30,
+    "upgrade_cost_base": 4500.0,
+    "upgrade_cost_mult": 1.65
+  },
+  "kontora_rooms": [
+    {
+      "id": "geologlar",
+      "name": "Geologlar Xonasi",
+      "role": "Qidiruv tezligi va oltin tarkibi (g/t) +8%/daraja",
+      "bonus_per_level": 0.08,
+      "base_cost": 800.0,
+      "cost_mult": 1.65,
+      "max_level": 15
+    },
+    {
+      "id": "menejerlar",
+      "name": "Menejerlar Xonasi",
+      "role": "Burg'ulash va qayta ishlash tezligi +10%/daraja",
+      "bonus_per_level": 0.10,
+      "base_cost": 950.0,
+      "cost_mult": 1.68,
+      "max_level": 15
+    },
+    {
+      "id": "logistika",
+      "name": "Logistika Bo'limi",
+      "role": "Yuk tashish hajmi va tezligi +12%/daraja",
+      "bonus_per_level": 0.12,
+      "base_cost": 1100.0,
+      "cost_mult": 1.70,
+      "max_level": 15
+    },
+    {
+      "id": "sotuv",
+      "name": "Sotuv Bo'limi",
+      "role": "Karyer daromadi va oltin narxi +12%/daraja",
+      "bonus_per_level": 0.12,
+      "base_cost": 1300.0,
+      "cost_mult": 1.72,
+      "max_level": 15
+    }
+  ],
+  "sites": [
+    {
+      "id": "qizilqum",
+      "name": "Qizilqum Chekkasi",
+      "region": "Navoiy janubi",
+      "position": [-16.0, 0.0, -14.0],
+      "unlocked_at_start": true,
+      "unlock_cost": 0.0,
+      "target_depth_m": 120.0,
+      "grade_min_gt": 1.8,
+      "grade_max_gt": 3.4,
+      "quarry_open_cost": 1500.0,
+      "base_quarry_income": 45.0,
+      "quarry_upgrade_base": 900.0
+    },
+    {
+      "id": "zarafshon",
+      "name": "Zarafshon Terrasasi",
+      "region": "Markaziy Qizilqum",
+      "position": [0.0, 0.0, -16.0],
+      "unlocked_at_start": false,
+      "unlock_cost": 3500.0,
+      "target_depth_m": 200.0,
+      "grade_min_gt": 2.5,
+      "grade_max_gt": 4.8,
+      "quarry_open_cost": 4200.0,
+      "base_quarry_income": 120.0,
+      "quarry_upgrade_base": 2400.0
+    },
+    {
+      "id": "nurota",
+      "name": "Nurota Tizmasi",
+      "region": "Nurota tog'lari",
+      "position": [16.0, 0.0, -14.0],
+      "unlocked_at_start": false,
+      "unlock_cost": 9500.0,
+      "target_depth_m": 320.0,
+      "grade_min_gt": 3.2,
+      "grade_max_gt": 6.2,
+      "quarry_open_cost": 11000.0,
+      "base_quarry_income": 310.0,
+      "quarry_upgrade_base": 6200.0
+    },
+    {
+      "id": "olmaliq",
+      "name": "Olmaliq Kamarlari",
+      "region": "Toshkent viloyati",
+      "position": [-15.0, 0.0, -28.0],
+      "unlocked_at_start": false,
+      "unlock_cost": 26000.0,
+      "target_depth_m": 480.0,
+      "grade_min_gt": 4.5,
+      "grade_max_gt": 8.5,
+      "quarry_open_cost": 28000.0,
+      "base_quarry_income": 780.0,
+      "quarry_upgrade_base": 16000.0
+    },
+    {
+      "id": "chotqol",
+      "name": "Chotqol Yoriqlari",
+      "region": "G'arbiy Tyan-Shan",
+      "position": [2.0, 0.0, -30.0],
+      "unlocked_at_start": false,
+      "unlock_cost": 68000.0,
+      "target_depth_m": 680.0,
+      "grade_min_gt": 6.0,
+      "grade_max_gt": 11.5,
+      "quarry_open_cost": 75000.0,
+      "base_quarry_income": 1950.0,
+      "quarry_upgrade_base": 40000.0
+    },
+    {
+      "id": "muruntov",
+      "name": "Muruntov Chuqurligi",
+      "region": "Buyuk Oltin Koni",
+      "position": [17.0, 0.0, -28.0],
+      "unlocked_at_start": false,
+      "unlock_cost": 180000.0,
+      "target_depth_m": 1000.0,
+      "grade_min_gt": 8.5,
+      "grade_max_gt": 16.0,
+      "quarry_open_cost": 200000.0,
+      "base_quarry_income": 5200.0,
+      "quarry_upgrade_base": 110000.0
+    }
+  ]
+}
