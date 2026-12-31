@@ -17,7 +17,7 @@ func _ready() -> void:
 	loop = true
 	rotation_mode = PathFollow3D.ROTATION_Y
 	_mat_dust = _make_mat(Color(0.86, 0.77, 0.60), 0.95, 0.0)
-	var custom_model: Node3D = ModelLoader.try_load_model("truck", Vector3.ONE)
+	var custom_model: Node3D = ModelLoader.load_truck(3.2)
 	if custom_model != null:
 		add_child(custom_model)
 	else:

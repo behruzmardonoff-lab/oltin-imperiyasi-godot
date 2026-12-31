@@ -6,7 +6,7 @@ extends Node3D
 
 var _excavator_turret: Node3D
 var _excavator_boom: Node3D
-var _gold_nuggets: Array[MeshInstance3D] = []
+var _gold_nuggets: Array[Node3D] = []
 var _anim_time: float = 0.0
 
 
@@ -23,7 +23,7 @@ func _process(delta: float) -> void:
 	if _excavator_boom != null:
 		_excavator_boom.rotation.x = -0.35 + sin(_anim_time * 2.3) * 0.30
 	for i in range(_gold_nuggets.size()):
-		var n: MeshInstance3D = _gold_nuggets[i]
+		var n: Node3D = _gold_nuggets[i]
 		n.rotation.y += delta * (0.6 + float(i) * 0.15)
 
 
@@ -50,19 +50,29 @@ func _build_quarry() -> void:
 	ore_core.position = Vector3(0.0, 0.68, 0.0)
 	add_child(ore_core)
 
-	# Glittering gold ore boulders inside pit
+	# Glittering gold ore boulders inside pit (Gold rocks.glb / Gold.glb with procedural fallback)
 	var nugget_pos: Array[Vector3] = [
-		Vector3(-0.7, 0.95, -0.4),
-		Vector3(0.6, 0.98, 0.3),
-		Vector3(-0.2, 1.02, 0.75),
-		Vector3(0.5, 0.94, -0.65)
+		Vector3(-0.7, 0.86, -0.4),
+		Vector3(0.6, 0.86, 0.3),
+		Vector3(-0.2, 0.86, 0.75),
+		Vector3(0.5, 0.86, -0.65)
 	]
-	for np in nugget_pos:
-		var nug := _make_box(Vector3(0.42, 0.32, 0.38), mat_gold_vein)
-		nug.position = np
-		nug.rotation = Vector3(0.3, 0.6, 0.2)
-		add_child(nug)
-		_gold_nuggets.append(nug)
+	for idx in range(nugget_pos.size()):
+		var np: Vector3 = nugget_pos[idx]
+		var gold_model: Node3D = ModelLoader.load_gold_rocks(0.68) if idx % 2 == 0 else ModelLoader.load_gold_bar(0.45)
+		if gold_model == null:
+			gold_model = ModelLoader.load_gold_rocks(0.68)
+		if gold_model != null:
+			gold_model.position = np
+			gold_model.rotation.y = float(idx) * 1.15
+			add_child(gold_model)
+			_gold_nuggets.append(gold_model)
+		else:
+			var nug := _make_box(Vector3(0.42, 0.32, 0.38), mat_gold_vein)
+			nug.position = np + Vector3(0.0, 0.12, 0.0)
+			nug.rotation = Vector3(0.3, 0.6, 0.2)
+			add_child(nug)
+			_gold_nuggets.append(nug)
 
 	# Optional external excavator .glb
 	var custom_exc: Node3D = ModelLoader.try_load_model("excavator", Vector3.ONE)

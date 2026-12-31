@@ -14,6 +14,7 @@ var _room_data: Dictionary = {}
 var _saw_blades: Array[MeshInstance3D] = []
 var _jaw_nodes: Array[Dictionary] = []
 var _pulv_drums: Array[MeshInstance3D] = []
+var _glb_machines: Array[Dictionary] = []
 var _anim_time: float = 0.0
 
 
@@ -46,6 +47,17 @@ func _process(delta: float) -> void:
 	for pd in _pulv_drums:
 		if pd.visible:
 			pd.rotate_z(delta * 12.0 * mult)
+
+	for gm in _glb_machines:
+		var mnode: Node3D = gm["node"]
+		var r_id: String = str(gm["room_id"])
+		var phase: float = float(gm["phase"])
+		var running: bool = mnode.visible and not GameState.is_workshop_broken(r_id)
+		if running:
+			var pulse: float = 1.0 + sin(_anim_time * 10.0 + phase) * 0.025
+			mnode.scale = Vector3(1.0, pulse, 1.0)
+		else:
+			mnode.scale = Vector3.ONE
 
 
 func _build_industrial_compound() -> void:
@@ -83,6 +95,39 @@ func _build_industrial_compound() -> void:
 	var roof_trim := _make_box(Vector3(19.8, 0.18, 0.45), mat_trim)
 	roof_trim.position = Vector3(0.0, 2.72, -7.0)
 	add_child(roof_trim)
+
+	# Core Warehouse .glb (normalized height 3.2) & Kenney Industrial structures framing the compound
+	_build_external_industrial_props()
+
+
+func _build_external_industrial_props() -> void:
+	# Core Warehouse landmark beside the western warehouse wing
+	var wh_model: Node3D = ModelLoader.load_warehouse(3.2)
+	if wh_model != null:
+		wh_model.position = Vector3(-13.4, 0.16, -3.6)
+		add_child(wh_model)
+
+	# Kenney Industrial backdrop structures along the northern & eastern compound perimeter
+	var bg_specs: Array = [
+		{"pos": Vector3(-7.0, 0.0, -11.4), "h": 3.6, "kws": PackedStringArray(["building", "factory", "structure"]), "var": 0, "yaw": 0.0},
+		{"pos": Vector3(0.0, 0.0, -11.8), "h": 4.0, "kws": PackedStringArray(["building", "chimney", "factory"]), "var": 1, "yaw": 0.0},
+		{"pos": Vector3(7.2, 0.0, -11.4), "h": 3.4, "kws": PackedStringArray(["building", "tank", "silo", "structure"]), "var": 2, "yaw": 0.0},
+		{"pos": Vector3(13.6, 0.0, -3.2), "h": 3.2, "kws": PackedStringArray(["building", "silo", "tank", "detail"]), "var": 3, "yaw": -PI * 0.5}
+	]
+	for sp in bg_specs:
+		var b_node: Node3D = ModelLoader.load_industrial_building(sp["kws"] as PackedStringArray, float(sp["h"]), int(sp["var"]))
+		if b_node != null:
+			b_node.position = sp["pos"] as Vector3
+			b_node.rotation.y = float(sp["yaw"])
+			add_child(b_node)
+
+	# Optional Kenney Factory conveyor line along the north interior corridor
+	for c_idx in range(4):
+		var conv: Node3D = ModelLoader.load_factory_prop(PackedStringArray(["conveyor"]), 0.68, c_idx)
+		if conv != null:
+			conv.position = Vector3(-4.5 + float(c_idx) * 3.0, 0.24, -0.85)
+			conv.rotation.y = PI * 0.5
+			add_child(conv)
 
 
 func _build_all_rooms() -> void:
@@ -125,7 +170,7 @@ func _build_all_rooms() -> void:
 			r_root.add_child(pad)
 			slot_pads.append(pad)
 
-			var mach: Node3D = _build_machine_for_room(r_id)
+			var mach: Node3D = _build_machine_for_room(r_id, i)
 			mach.position = Vector3(sx, 0.12, -0.75)
 			r_root.add_child(mach)
 			machines.append(mach)
@@ -164,8 +209,28 @@ func _build_all_rooms() -> void:
 		}
 
 
-func _build_machine_for_room(room_id: String) -> Node3D:
+func _build_machine_for_room(room_id: String, slot_idx: int = 0) -> Node3D:
 	var m_root := Node3D.new()
+
+	var glb_prop: Node3D = null
+	match room_id:
+		"warehouse":
+			glb_prop = ModelLoader.load_factory_prop(PackedStringArray(["crate", "box", "pallet", "rack"]), 1.15, slot_idx)
+		"cutting":
+			glb_prop = ModelLoader.load_factory_prop(PackedStringArray(["cutter", "saw", "scanner", "machine", "conveyor"]), 1.35, slot_idx)
+		"crushing1":
+			glb_prop = ModelLoader.load_factory_prop(PackedStringArray(["crusher", "press", "dropper", "machine", "conveyor"]), 1.45, slot_idx)
+		"crushing2":
+			glb_prop = ModelLoader.load_factory_prop(PackedStringArray(["conveyor", "sorter", "machine", "box"]), 1.30, slot_idx)
+		"lab":
+			glb_prop = ModelLoader.load_factory_prop(PackedStringArray(["scanner", "computer", "machine", "table"]), 1.25, slot_idx)
+
+	if glb_prop != null:
+		m_root.add_child(glb_prop)
+		if room_id != "warehouse":
+			_glb_machines.append({"node": m_root, "room_id": room_id, "phase": float(slot_idx) * 1.4})
+		return m_root
+
 	var mat_steel := _make_mat(Color(0.82, 0.86, 0.90), 0.25, 0.82)
 	var mat_wood := _make_mat(Color(0.66, 0.46, 0.22), 0.85, 0.0)
 	var mat_blue := _make_mat(Color(0.18, 0.56, 0.76), 0.4, 0.4)

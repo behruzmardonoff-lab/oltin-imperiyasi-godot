@@ -66,6 +66,24 @@ func _build_city_block_and_hq_shell() -> void:
 	crown.position = Vector3(0.0, 2.9, -6.8)
 	add_child(crown)
 
+	# Optional Kenney Industrial city structures framing the HQ block
+	_build_city_backdrop_structures()
+
+
+func _build_city_backdrop_structures() -> void:
+	var city_specs: Array = [
+		{"pos": Vector3(-13.8, 0.0, -5.5), "h": 4.2, "kws": PackedStringArray(["building", "structure", "factory"]), "var": 0, "yaw": PI * 0.5},
+		{"pos": Vector3(-6.2, 0.0, -11.6), "h": 4.8, "kws": PackedStringArray(["building", "structure"]), "var": 1, "yaw": 0.0},
+		{"pos": Vector3(6.2, 0.0, -11.6), "h": 4.5, "kws": PackedStringArray(["building", "structure"]), "var": 2, "yaw": 0.0},
+		{"pos": Vector3(13.8, 0.0, -5.5), "h": 4.0, "kws": PackedStringArray(["building", "structure", "factory"]), "var": 3, "yaw": -PI * 0.5}
+	]
+	for sp in city_specs:
+		var b_node: Node3D = ModelLoader.load_industrial_building(sp["kws"] as PackedStringArray, float(sp["h"]), int(sp["var"]))
+		if b_node != null:
+			b_node.position = sp["pos"] as Vector3
+			b_node.rotation.y = float(sp["yaw"])
+			add_child(b_node)
+
 
 func _build_kontora_rooms() -> void:
 	var specs: Array = [
@@ -80,6 +98,10 @@ func _build_kontora_rooms() -> void:
 	mat_screen.emission_enabled = true
 	mat_screen.emission = Color(0.25, 0.76, 0.98)
 	mat_screen.emission_energy_multiplier = 1.1
+	var mat_gold_bar := _make_mat(Color(1.0, 0.82, 0.16), 0.20, 0.88)
+	mat_gold_bar.emission_enabled = true
+	mat_gold_bar.emission = Color(0.92, 0.70, 0.10)
+	mat_gold_bar.emission_energy_multiplier = 0.45
 
 	for sp in specs:
 		var r_id: String = str(sp["id"])
@@ -111,6 +133,14 @@ func _build_kontora_rooms() -> void:
 			var mon := _make_box(Vector3(0.68, 0.44, 0.08), mat_screen)
 			mon.position = Vector3(0.0, 1.04, -0.22)
 			desk_root.add_child(mon)
+
+			# Small gold bar on each Sales room desk (Gold.glb with procedural fallback)
+			if r_id == "sotuv":
+				var desk_gold: Node3D = _make_gold_bar_node(0.24, mat_gold_bar)
+				desk_gold.position = Vector3(0.50, 0.79, 0.14)
+				desk_gold.rotation.y = 0.35
+				desk_root.add_child(desk_gold)
+
 			desks.append(desk_root)
 
 			var person := Worker3D.new()
@@ -121,6 +151,30 @@ func _build_kontora_rooms() -> void:
 			person.rotation.y = PI
 			r_root.add_child(person)
 			staff_nodes.append(person)
+
+		# Gold bar display pedestal inside Kontora Sales (sotuv) room
+		var gold_display: Node3D = null
+		if r_id == "sotuv":
+			gold_display = Node3D.new()
+			gold_display.position = Vector3(0.0, 0.08, 1.85)
+			r_root.add_child(gold_display)
+
+			var ped := _make_box(Vector3(2.2, 0.48, 0.85), _make_mat(Color(0.22, 0.26, 0.34), 0.45, 0.35))
+			ped.position = Vector3(0.0, 0.24, 0.0)
+			gold_display.add_child(ped)
+
+			var bar_offsets: Array[Vector3] = [
+				Vector3(-0.62, 0.48, 0.0),
+				Vector3(0.0, 0.48, 0.0),
+				Vector3(0.62, 0.48, 0.0),
+				Vector3(-0.30, 0.72, -0.02),
+				Vector3(0.30, 0.72, -0.02)
+			]
+			for idx in range(bar_offsets.size()):
+				var bar_node: Node3D = _make_gold_bar_node(0.26, mat_gold_bar)
+				bar_node.position = bar_offsets[idx]
+				bar_node.rotation.y = (float(idx) - 2.0) * 0.08
+				gold_display.add_child(bar_node)
 
 		var lock_cover := _make_box(Vector3(8.3, 0.16, 5.5), _make_mat(Color(0.15, 0.18, 0.24), 0.92, 0.0))
 		lock_cover.position = Vector3(0.0, 0.10, 0.0)
@@ -134,9 +188,21 @@ func _build_kontora_rooms() -> void:
 		_room_data[r_id] = {
 			"desks": desks,
 			"staff": staff_nodes,
+			"gold_display": gold_display,
 			"lock_cover": lock_cover,
 			"label": lbl
 		}
+
+
+func _make_gold_bar_node(target_h: float, fallback_mat: Material) -> Node3D:
+	var bar_model: Node3D = ModelLoader.load_gold_bar(target_h)
+	if bar_model != null:
+		return bar_model
+	var holder := Node3D.new()
+	var bar_mesh := _make_box(Vector3(target_h * 1.9, target_h, target_h * 0.95), fallback_mat)
+	bar_mesh.position = Vector3(0.0, target_h * 0.5, 0.0)
+	holder.add_child(bar_mesh)
+	return holder
 
 
 func _refresh_rooms() -> void:
@@ -151,6 +217,10 @@ func _refresh_rooms() -> void:
 
 		var lock_cover: MeshInstance3D = rd["lock_cover"]
 		lock_cover.visible = not is_unlocked
+
+		var gold_display: Node3D = rd["gold_display"]
+		if gold_display != null:
+			gold_display.visible = is_unlocked
 
 		var desks: Array = rd["desks"]
 		var staff_nodes: Array = rd["staff"]

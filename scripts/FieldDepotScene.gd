@@ -17,7 +17,7 @@ var _mat_rock: StandardMaterial3D
 var _pad_rigs: Array[DrillingRig3D] = []
 var _pad_empty_beacons: Array[MeshInstance3D] = []
 var _pad_labels: Array[Label3D] = []
-var _core_crates: Array[MeshInstance3D] = []
+var _core_crates: Array[Node3D] = []
 var _contract_label: Label3D
 
 
@@ -90,10 +90,10 @@ func _refresh_visuals() -> void:
 		_pad_rigs[i].is_drilling = built and drilling
 		_pad_empty_beacons[i].visible = not built
 		if built:
-			_pad_labels[i].text = "BURG'U #%d (Lv.%d)" % [i + 1, GameState.field_rig_level]
+			_pad_labels[i].text = "BURG'U #%d\nLv.%d" % [i + 1, GameState.field_rig_level]
 			_pad_labels[i].modulate = Color(1.0, 0.90, 0.36)
 		else:
-			_pad_labels[i].text = "+ BURG'U #%d O'RNATISH" % (i + 1)
+			_pad_labels[i].text = "+ BURG'U #%d" % (i + 1)
 			_pad_labels[i].modulate = Color(0.75, 0.88, 1.0)
 
 	var visible_crates: int = mini(_core_crates.size(), maxi(1, int(ceil(float(GameState.field_cores) / 2.0))))
@@ -103,10 +103,9 @@ func _refresh_visuals() -> void:
 	var cfg: Dictionary = GameState.get_active_contract_config()
 	var target_d: float = float(cfg.get("target_depth_m", 300.0))
 	var status_str: String = "BAJARILDI!" if GameState.contract_completed_ready else "%.0fm / %.0fm" % [GameState.contract_depth_m, target_d]
-	_contract_label.text = "%s\n%s  •  Burg'ular: %d/3  •  Kern: %d" % [
+	_contract_label.text = "%s\n%s • Kern: %d" % [
 		str(cfg.get("name", "Shartnoma")),
 		status_str,
-		active_rigs,
 		GameState.field_cores
 	]
 
@@ -184,21 +183,76 @@ func _build_depot_terrain() -> void:
 			tree.add_child(cone)
 		add_child(tree)
 
-	var rock_pts: Array[Vector3] = [
-		Vector3(-13.2, 0.0, -2.5), Vector3(13.4, 0.0, -2.0),
-		Vector3(-4.2, 0.0, -11.0), Vector3(4.5, 0.0, -11.0)
+	# Perimeter rocks & boulders (Rock Medium.glb scaled variations with procedural fallback)
+	var rock_specs: Array = [
+		{"pos": Vector3(-13.2, 0.0, -2.5), "h": 1.35, "yaw": 0.4},
+		{"pos": Vector3(13.4, 0.0, -2.0), "h": 1.50, "yaw": 1.9},
+		{"pos": Vector3(-4.2, 0.0, -11.0), "h": 1.25, "yaw": 2.7},
+		{"pos": Vector3(4.5, 0.0, -11.0), "h": 1.40, "yaw": 0.9},
+		{"pos": Vector3(-14.6, 0.0, 6.2), "h": 1.10, "yaw": 3.5},
+		{"pos": Vector3(14.8, 0.0, 6.0), "h": 1.20, "yaw": 4.4},
+		{"pos": Vector3(-9.6, 0.0, -10.8), "h": 1.65, "yaw": 1.1},
+		{"pos": Vector3(9.8, 0.0, -10.6), "h": 1.55, "yaw": 5.1},
+		{"pos": Vector3(-15.0, 0.0, -9.2), "h": 1.80, "yaw": 2.2},
+		{"pos": Vector3(15.2, 0.0, -9.0), "h": 1.70, "yaw": 3.9}
 	]
-	for rp in rock_pts:
-		var r := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.72
-		sm.height = 1.1
-		sm.radial_segments = 6
-		sm.rings = 3
-		r.mesh = sm
-		r.material_override = _mat_rock
-		r.position = rp + Vector3(0.0, 0.36, 0.0)
-		add_child(r)
+	for rs in rock_specs:
+		var rp: Vector3 = rs["pos"]
+		var rh: float = float(rs["h"])
+		var ryaw: float = float(rs["yaw"])
+		var rock_model: Node3D = ModelLoader.load_rock(rh)
+		if rock_model != null:
+			rock_model.position = rp
+			rock_model.rotation.y = ryaw
+			add_child(rock_model)
+		else:
+			var r := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = rh * 0.58
+			sm.height = rh * 0.85
+			sm.radial_segments = 6
+			sm.rings = 3
+			r.mesh = sm
+			r.material_override = _mat_rock
+			r.position = rp + Vector3(0.0, rh * 0.30, 0.0)
+			r.rotation.y = ryaw
+			add_child(r)
+
+	# Glittering gold ore clusters inside the Field site (Gold rocks.glb & Gold.glb with fallback)
+	_build_field_gold_clusters()
+
+
+func _build_field_gold_clusters() -> void:
+	var mat_gold_ore := _make_mat(Color(1.0, 0.82, 0.14), 0.22, 0.82)
+	mat_gold_ore.emission_enabled = true
+	mat_gold_ore.emission = Color(0.95, 0.72, 0.10)
+	mat_gold_ore.emission_energy_multiplier = 0.65
+
+	var ore_spots: Array = [
+		{"pos": Vector3(-8.8, 0.14, -5.8), "h": 1.05, "yaw": 0.4, "bar": false},
+		{"pos": Vector3(-3.3, 0.14, -6.8), "h": 0.90, "yaw": 1.8, "bar": false},
+		{"pos": Vector3(3.3, 0.14, -6.8), "h": 0.95, "yaw": 2.9, "bar": false},
+		{"pos": Vector3(8.8, 0.14, -5.8), "h": 1.10, "yaw": 4.2, "bar": false},
+		{"pos": Vector3(6.6, 0.14, 2.8), "h": 0.85, "yaw": 0.9, "bar": false},
+		{"pos": Vector3(5.6, 0.14, 3.6), "h": 0.42, "yaw": 0.5, "bar": true}
+	]
+	for sp in ore_spots:
+		var opos: Vector3 = sp["pos"]
+		var oh: float = float(sp["h"])
+		var oyaw: float = float(sp["yaw"])
+		var use_bar: bool = bool(sp["bar"])
+		var ore_model: Node3D = ModelLoader.load_gold_bar(oh) if use_bar else ModelLoader.load_gold_rocks(oh)
+		if ore_model == null and use_bar:
+			ore_model = ModelLoader.load_gold_rocks(oh)
+		if ore_model != null:
+			ore_model.position = opos
+			ore_model.rotation.y = oyaw
+			add_child(ore_model)
+		else:
+			var nug := _make_box(Vector3(oh * 0.75, oh * 0.55, oh * 0.68), mat_gold_ore)
+			nug.position = opos + Vector3(0.0, oh * 0.28, 0.0)
+			nug.rotation = Vector3(0.2, oyaw, 0.15)
+			add_child(nug)
 
 
 func _build_drilling_pads() -> void:
@@ -214,6 +268,7 @@ func _build_drilling_pads() -> void:
 		Vector3(0.0, 0.14, -5.2),
 		Vector3(6.2, 0.14, -4.4)
 	]
+	var label_x_nudges: Array[float] = [0.65, 0.0, -0.65]
 
 	for i in range(3):
 		var pad_root := Node3D.new()
@@ -238,7 +293,7 @@ func _build_drilling_pads() -> void:
 		pad_root.add_child(beacon)
 		_pad_empty_beacons.append(beacon)
 
-		var lbl := _make_label3d("BURG'U #%d" % (i + 1), Vector3(0.0, 5.2, 0.0), Color(1.0, 0.92, 0.45))
+		var lbl := _make_label3d("BURG'U #%d" % (i + 1), Vector3(label_x_nudges[i], 4.9, 0.0), Color(1.0, 0.92, 0.45))
 		pad_root.add_child(lbl)
 		_pad_labels.append(lbl)
 
@@ -256,26 +311,37 @@ func _build_loading_bay_and_workers() -> void:
 	bay.position = Vector3(0.0, 0.22, 3.2)
 	add_child(bay)
 
-	# Field dispatch cabin
-	var cabin := _make_box(Vector3(3.6, 1.9, 2.2), mat_trailer)
-	cabin.position = Vector3(-5.8, 1.05, 3.0)
-	add_child(cabin)
-	var roof := _make_box(Vector3(3.8, 0.24, 2.4), mat_roof)
-	roof.position = Vector3(-5.8, 2.1, 3.0)
-	add_child(roof)
+	# Field dispatch cabin (optional Kenney industrial building with procedural fallback)
+	var cabin_model: Node3D = ModelLoader.load_industrial_building(PackedStringArray(["building", "shed", "detail", "structure"]), 2.35, 0)
+	if cabin_model != null:
+		cabin_model.position = Vector3(-6.0, 0.14, 3.0)
+		add_child(cabin_model)
+	else:
+		var cabin := _make_box(Vector3(3.6, 1.9, 2.2), mat_trailer)
+		cabin.position = Vector3(-5.8, 1.05, 3.0)
+		add_child(cabin)
+		var roof := _make_box(Vector3(3.8, 0.24, 2.4), mat_roof)
+		roof.position = Vector3(-5.8, 2.1, 3.0)
+		add_child(roof)
 
-	# Stacked wooden core boxes at loading bay
+	# Stacked wooden core boxes at loading bay (Kenney crate/box .glb with procedural fallback)
 	for i in range(6):
 		var col_i: int = i % 3
 		var row_i: int = int(floor(float(i) / 3.0))
-		var crate := _make_box(Vector3(0.86, 0.34, 0.50), mat_wood)
-		crate.position = Vector3(-1.4 + float(col_i) * 1.1, 0.52 + float(row_i) * 0.36, 3.2)
-		add_child(crate)
-		_core_crates.append(crate)
+		var crate_model: Node3D = ModelLoader.load_factory_prop(PackedStringArray(["crate", "box"]), 0.42, i)
+		if crate_model != null:
+			crate_model.position = Vector3(-1.4 + float(col_i) * 1.1, 0.36 + float(row_i) * 0.42, 3.2)
+			add_child(crate_model)
+			_core_crates.append(crate_model)
+		else:
+			var crate := _make_box(Vector3(0.86, 0.34, 0.50), mat_wood)
+			crate.position = Vector3(-1.4 + float(col_i) * 1.1, 0.52 + float(row_i) * 0.36, 3.2)
+			add_child(crate)
+			_core_crates.append(crate)
 
-	# Live Contract Progress floating 3D banner
-	_contract_label = _make_label3d("300m — Oltin Cho'l", Vector3(0.0, 4.4, 3.2), Color(1.0, 0.96, 0.72))
-	_contract_label.font_size = 44
+	# Compact Live Contract Progress floating 3D banner (sized cleanly for 9:16 portrait)
+	_contract_label = _make_label3d("300m — Oltin Cho'l", Vector3(0.0, 3.9, 3.2), Color(1.0, 0.96, 0.72))
+	_contract_label.font_size = 26
 	add_child(_contract_label)
 
 	var click_bay := Node3D.new()
@@ -341,10 +407,10 @@ func _make_label3d(text: String, pos: Vector3, col: Color) -> Label3D:
 	var lbl := Label3D.new()
 	lbl.text = text
 	lbl.position = pos
-	lbl.font_size = 38
-	lbl.pixel_size = 0.014
+	lbl.font_size = 24
+	lbl.pixel_size = 0.0095
 	lbl.modulate = col
-	lbl.outline_size = 9
+	lbl.outline_size = 6
 	lbl.outline_modulate = Color(0.06, 0.08, 0.12)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	return lbl

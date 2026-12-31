@@ -15,6 +15,9 @@ var _lbl_level: Label
 var _lbl_gold: Label
 var _lbl_cash: Label
 var _lbl_income: Label
+var _lbl_contract_name: Label
+var _lbl_contract_depth: Label
+var _bar_contract_depth: ProgressBar
 var _btn_boost: Button
 var _btn_quest: Button
 
@@ -125,9 +128,13 @@ func _build_ui() -> void:
 	res_margin.add_theme_constant_override("margin_bottom", 7)
 	res_panel.add_child(res_margin)
 
+	var res_vbox := VBoxContainer.new()
+	res_vbox.add_theme_constant_override("separation", 5)
+	res_margin.add_child(res_vbox)
+
 	var res_hbox := HBoxContainer.new()
 	res_hbox.add_theme_constant_override("separation", 8)
-	res_margin.add_child(res_hbox)
+	res_vbox.add_child(res_hbox)
 
 	var lvl_box := VBoxContainer.new()
 	lvl_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -156,6 +163,34 @@ func _build_ui() -> void:
 	_btn_boost.custom_minimum_size = Vector2(64, 40)
 	_btn_boost.pressed.connect(func() -> void: GameState.activate_boost())
 	res_hbox.add_child(_btn_boost)
+
+	# Active contract depth progress strip (e.g. 142m / 300m)
+	var depth_hbox := HBoxContainer.new()
+	depth_hbox.add_theme_constant_override("separation", 6)
+	res_vbox.add_child(depth_hbox)
+
+	_lbl_contract_name = Label.new()
+	_lbl_contract_name.text = "⛏️ Shartnoma"
+	_lbl_contract_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_contract_name.add_theme_font_size_override("font_size", 12)
+	_lbl_contract_name.add_theme_color_override("font_color", Color(0.84, 0.90, 0.98))
+	depth_hbox.add_child(_lbl_contract_name)
+
+	_lbl_contract_depth = Label.new()
+	_lbl_contract_depth.text = "0m / 300m"
+	_lbl_contract_depth.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_contract_depth.add_theme_font_size_override("font_size", 12)
+	_lbl_contract_depth.add_theme_color_override("font_color", Color(1.0, 0.88, 0.34))
+	depth_hbox.add_child(_lbl_contract_depth)
+
+	_bar_contract_depth = ProgressBar.new()
+	_bar_contract_depth.custom_minimum_size = Vector2(0, 6)
+	_bar_contract_depth.show_percentage = false
+	_bar_contract_depth.max_value = 300.0
+	_bar_contract_depth.value = 0.0
+	_bar_contract_depth.add_theme_stylebox_override("background", _make_style(Color(0.14, 0.19, 0.28, 1.0), Color(0.24, 0.30, 0.42, 0.7), 1, 3))
+	_bar_contract_depth.add_theme_stylebox_override("fill", _make_style(Color(0.96, 0.76, 0.14, 1.0), Color(1.0, 0.88, 0.38, 1.0), 0, 3))
+	res_vbox.add_child(_bar_contract_depth)
 
 	_btn_quest = Button.new()
 	_btn_quest.text = "Topshiriq yuklanmoqda..."
@@ -286,6 +321,21 @@ func _refresh_hud() -> void:
 	_lbl_gold.text = "%.2f kg" % GameState.gold_kg
 	_lbl_cash.text = "$%s" % GameState.format_number(GameState.cash)
 	_lbl_income.text = "+$%s/s" % GameState.format_number(GameState.get_total_passive_income_per_sec())
+
+	var active_cfg: Dictionary = GameState.get_active_contract_config()
+	var target_depth: float = maxf(1.0, float(active_cfg.get("target_depth_m", 300.0)))
+	if _lbl_contract_name != null:
+		_lbl_contract_name.text = "⛏️ %s" % str(active_cfg.get("name", "Shartnoma"))
+	if _lbl_contract_depth != null:
+		if GameState.contract_completed_ready:
+			_lbl_contract_depth.text = "BAJARILDI! (%.0fm)" % target_depth
+			_lbl_contract_depth.add_theme_color_override("font_color", Color(0.42, 1.0, 0.62))
+		else:
+			_lbl_contract_depth.text = "%.0fm / %.0fm" % [GameState.contract_depth_m, target_depth]
+			_lbl_contract_depth.add_theme_color_override("font_color", Color(1.0, 0.88, 0.34))
+	if _bar_contract_depth != null:
+		_bar_contract_depth.max_value = target_depth
+		_bar_contract_depth.value = minf(GameState.contract_depth_m, target_depth)
 
 	var quest: Dictionary = GameState.get_current_quest()
 	_btn_quest.text = "  " + str(quest.get("title", ""))

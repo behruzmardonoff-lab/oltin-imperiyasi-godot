@@ -20,16 +20,36 @@ var _left_leg: Node3D
 var _right_leg: Node3D
 var _carry_mesh: Node3D
 var _uses_external_model: bool = false
+var _external_model_node: Node3D
+var _anim_player: AnimationPlayer
+var _walk_anim_name: String = ""
+var _idle_anim_name: String = ""
 
 
 func _ready() -> void:
 	_walk_phase = randf() * TAU
-	var custom_model: Node3D = ModelLoader.try_load_model("worker", Vector3.ONE)
+	var custom_model: Node3D = ModelLoader.load_worker(1.45)
 	if custom_model != null:
 		add_child(custom_model)
 		_uses_external_model = true
+		_external_model_node = custom_model
+		_detect_external_animations(custom_model)
+		_build_carry_prop()
 	else:
 		_build_mesh()
+
+
+func _detect_external_animations(model_root: Node3D) -> void:
+	_anim_player = ModelLoader.find_animation_player(model_root)
+	if _anim_player == null:
+		return
+	var anims: PackedStringArray = _anim_player.get_animation_list()
+	for anim_name in anims:
+		var lower: String = anim_name.to_lower()
+		if _walk_anim_name == "" and (lower.contains("walk") or lower.contains("run") or lower.contains("move")):
+			_walk_anim_name = anim_name
+		elif _idle_anim_name == "" and lower.contains("idle"):
+			_idle_anim_name = anim_name
 
 
 func setup_route(points: Array[Vector3], p_speed: float = 2.3, p_vest: Color = Color(0.96, 0.50, 0.08), p_carry: String = "core_box") -> void:
@@ -50,10 +70,21 @@ func _process(delta: float) -> void:
 		_reset_limbs(delta)
 		return
 
+	var speed_mult: float = GameState.get_global_speed_multiplier()
+
 	if waypoints.size() < 2:
 		# Subtle typing / working animation in place (for office desks & stations)
-		if not _uses_external_model:
-			_walk_phase += delta * 6.0 * GameState.get_global_speed_multiplier()
+		_walk_phase += delta * 6.0 * speed_mult
+		if _uses_external_model:
+			if _anim_player != null and _idle_anim_name != "":
+				_anim_player.speed_scale = speed_mult
+				if _anim_player.current_animation != _idle_anim_name:
+					_anim_player.play(_idle_anim_name)
+			elif _external_model_node != null:
+				_external_model_node.position.y = absf(sin(_walk_phase * 0.5)) * 0.02
+				_external_model_node.rotation.x = sin(_walk_phase * 0.5) * 0.04
+				_external_model_node.rotation.z = lerpf(_external_model_node.rotation.z, 0.0, clampf(delta * 8.0, 0.0, 1.0))
+		else:
 			if _left_arm != null:
 				_left_arm.rotation.x = -0.9 + sin(_walk_phase) * 0.18
 			if _right_arm != null:
@@ -64,7 +95,7 @@ func _process(delta: float) -> void:
 	var to_target: Vector3 = target - position
 	to_target.y = 0.0
 	var dist: float = to_target.length()
-	var spd: float = walk_speed * GameState.get_global_speed_multiplier()
+	var spd: float = walk_speed * speed_mult
 
 	if dist < 0.14:
 		_current_wp = (_current_wp + 1) % waypoints.size()
@@ -74,8 +105,18 @@ func _process(delta: float) -> void:
 		var target_yaw: float = atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * 10.0, 0.0, 1.0))
 
-	if not _uses_external_model:
-		_walk_phase += delta * 10.5 * GameState.get_global_speed_multiplier()
+	_walk_phase += delta * 10.5 * speed_mult
+	if _uses_external_model:
+		if _anim_player != null and _walk_anim_name != "":
+			_anim_player.speed_scale = speed_mult
+			if _anim_player.current_animation != _walk_anim_name:
+				_anim_player.play(_walk_anim_name)
+		elif _external_model_node != null:
+			# Smooth procedural walk bob & sway when no AnimationPlayer walk track exists
+			_external_model_node.position.y = absf(sin(_walk_phase)) * 0.085
+			_external_model_node.rotation.z = sin(_walk_phase) * 0.075
+			_external_model_node.rotation.x = 0.045 + cos(_walk_phase * 2.0) * 0.03
+	else:
 		var swing: float = sin(_walk_phase) * 0.65
 		if _left_leg != null:
 			_left_leg.rotation.x = swing
@@ -88,9 +129,18 @@ func _process(delta: float) -> void:
 
 
 func _reset_limbs(delta: float) -> void:
-	if _uses_external_model:
-		return
 	var t: float = clampf(delta * 8.0, 0.0, 1.0)
+	if _uses_external_model:
+		if _anim_player != null:
+			if _idle_anim_name != "" and _anim_player.current_animation != _idle_anim_name:
+				_anim_player.play(_idle_anim_name)
+			elif _idle_anim_name == "" and _anim_player.is_playing():
+				_anim_player.stop()
+		if _external_model_node != null:
+			_external_model_node.position.y = lerpf(_external_model_node.position.y, 0.0, t)
+			_external_model_node.rotation.x = lerpf(_external_model_node.rotation.x, 0.0, t)
+			_external_model_node.rotation.z = lerpf(_external_model_node.rotation.z, 0.0, t)
+		return
 	if _left_leg != null:
 		_left_leg.rotation.x = lerpf(_left_leg.rotation.x, 0.0, t)
 	if _right_leg != null:
@@ -99,6 +149,23 @@ func _reset_limbs(delta: float) -> void:
 		_left_arm.rotation.x = lerpf(_left_arm.rotation.x, 0.0, t)
 	if _right_arm != null:
 		_right_arm.rotation.x = lerpf(_right_arm.rotation.x, 0.0, t)
+
+
+func _build_carry_prop() -> void:
+	if carry_type == "none":
+		return
+	_carry_mesh = Node3D.new()
+	_carry_mesh.position = Vector3(0.0, 0.86, 0.36)
+	add_child(_carry_mesh)
+
+	if carry_type == "envelope":
+		var env := _make_box(Vector3(0.38, 0.07, 0.28), _make_mat(Color(0.96, 0.96, 0.92)))
+		_carry_mesh.add_child(env)
+		var seal := _make_box(Vector3(0.12, 0.08, 0.10), _make_mat(Color(0.98, 0.80, 0.16)))
+		_carry_mesh.add_child(seal)
+	elif carry_type == "core_box":
+		var box := _make_box(Vector3(0.50, 0.20, 0.28), _make_mat(Color(0.65, 0.45, 0.22)))
+		_carry_mesh.add_child(box)
 
 
 func _build_mesh() -> void:
