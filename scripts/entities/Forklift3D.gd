@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 	var to_target: Vector3 = target - position
 	to_target.y = 0.0
 	var dist: float = to_target.length()
-	var spd: float = move_speed * GameState.get_global_speed_multiplier() * (1.0 + GameState.get_manager_bonus("logistika_boshligi"))
+	var spd: float = move_speed * GameState.get_global_speed_multiplier() * (1.0 + GameState.get_kontora_bonus("logistika"))
 
 	if dist < 0.2:
 		_current_wp = (_current_wp + 1) % waypoints.size()

@@ -2,15 +2,15 @@ class_name Worker3D
 extends Node3D
 
 ## Articulated stylized 3D low-poly worker (hard hat, safety vest, swinging arms & legs)
-## carrying a 3D wooden core box or sealed white/gold sample envelope between stations.
+## carrying a 3D wooden core box, sealed white/gold envelope, or working at a desk.
 
 var waypoints: Array[Vector3] = []
-var walk_speed: float = 2.4
+var walk_speed: float = 2.3
 var vest_color: Color = Color(0.96, 0.50, 0.08)
 var hat_color: Color = Color(0.98, 0.84, 0.14)
-var carry_type: String = "core_box" # "core_box" or "envelope"
-var require_cutting_repaired: bool = false
-var require_crushing_repaired: bool = false
+var carry_type: String = "core_box" # "core_box", "envelope", "none"
+var is_active: bool = true
+var is_office_staff: bool = false
 
 var _current_wp: int = 0
 var _walk_phase: float = 0.0
@@ -32,7 +32,7 @@ func _ready() -> void:
 		_build_mesh()
 
 
-func setup_route(points: Array[Vector3], p_speed: float = 2.4, p_vest: Color = Color(0.96, 0.50, 0.08), p_carry: String = "core_box") -> void:
+func setup_route(points: Array[Vector3], p_speed: float = 2.3, p_vest: Color = Color(0.96, 0.50, 0.08), p_carry: String = "core_box") -> void:
 	waypoints = points
 	walk_speed = p_speed
 	vest_color = p_vest
@@ -43,17 +43,21 @@ func setup_route(points: Array[Vector3], p_speed: float = 2.4, p_vest: Color = C
 
 
 func _process(delta: float) -> void:
-	var active: bool = true
-	if require_cutting_repaired and GameState.core_cutting_broken:
-		active = false
-	if require_crushing_repaired and GameState.crushing_broken:
-		active = false
-
 	if _carry_mesh != null:
-		_carry_mesh.visible = active
+		_carry_mesh.visible = is_active and carry_type != "none"
 
-	if not active or waypoints.size() < 2:
+	if not is_active:
 		_reset_limbs(delta)
+		return
+
+	if waypoints.size() < 2:
+		# Subtle typing / working animation in place (for office desks & stations)
+		if not _uses_external_model:
+			_walk_phase += delta * 6.0 * GameState.get_global_speed_multiplier()
+			if _left_arm != null:
+				_left_arm.rotation.x = -0.9 + sin(_walk_phase) * 0.18
+			if _right_arm != null:
+				_right_arm.rotation.x = -0.9 - sin(_walk_phase) * 0.18
 		return
 
 	var target: Vector3 = waypoints[_current_wp]
@@ -72,15 +76,15 @@ func _process(delta: float) -> void:
 
 	if not _uses_external_model:
 		_walk_phase += delta * 10.5 * GameState.get_global_speed_multiplier()
-		var swing: float = sin(_walk_phase) * 0.68
+		var swing: float = sin(_walk_phase) * 0.65
 		if _left_leg != null:
 			_left_leg.rotation.x = swing
 		if _right_leg != null:
 			_right_leg.rotation.x = -swing
 		if _left_arm != null:
-			_left_arm.rotation.x = -0.82 + swing * 0.16
+			_left_arm.rotation.x = -0.78 + swing * 0.15 if carry_type != "none" else -swing * 0.5
 		if _right_arm != null:
-			_right_arm.rotation.x = -0.82 - swing * 0.16
+			_right_arm.rotation.x = -0.78 - swing * 0.15 if carry_type != "none" else swing * 0.5
 
 
 func _reset_limbs(delta: float) -> void:
@@ -99,11 +103,11 @@ func _reset_limbs(delta: float) -> void:
 
 func _build_mesh() -> void:
 	var mat_vest := _make_mat(vest_color)
-	var mat_stripe := _make_mat(Color(0.95, 0.98, 0.45))
 	var mat_pants := _make_mat(Color(0.16, 0.24, 0.36))
 	var mat_boots := _make_mat(Color(0.20, 0.14, 0.10))
 	var mat_skin := _make_mat(Color(0.89, 0.72, 0.56))
 	var mat_hat := _make_mat(hat_color)
+	var mat_hair := _make_mat(Color(0.15, 0.12, 0.10))
 	var mat_wood := _make_mat(Color(0.65, 0.45, 0.22))
 	var mat_env := _make_mat(Color(0.96, 0.96, 0.92))
 	var mat_gold := _make_mat(Color(0.98, 0.80, 0.16))
@@ -112,21 +116,21 @@ func _build_mesh() -> void:
 	torso.position = Vector3(0.0, 0.92, 0.0)
 	add_child(torso)
 
-	var stripe := _make_box(Vector3(0.48, 0.08, 0.28), mat_stripe)
-	stripe.position = Vector3(0.0, 0.84, 0.0)
-	add_child(stripe)
-
 	var head := _make_box(Vector3(0.30, 0.30, 0.30), mat_skin)
 	head.position = Vector3(0.0, 1.38, 0.0)
 	add_child(head)
 
-	var hat_top := _make_box(Vector3(0.35, 0.14, 0.35), mat_hat)
-	hat_top.position = Vector3(0.0, 1.56, 0.0)
-	add_child(hat_top)
-
-	var hat_brim := _make_box(Vector3(0.40, 0.04, 0.44), mat_hat)
-	hat_brim.position = Vector3(0.0, 1.50, 0.04)
-	add_child(hat_brim)
+	if is_office_staff:
+		var hair := _make_box(Vector3(0.32, 0.12, 0.32), mat_hair)
+		hair.position = Vector3(0.0, 1.54, 0.0)
+		add_child(hair)
+	else:
+		var hat_top := _make_box(Vector3(0.35, 0.14, 0.35), mat_hat)
+		hat_top.position = Vector3(0.0, 1.56, 0.0)
+		add_child(hat_top)
+		var hat_brim := _make_box(Vector3(0.40, 0.04, 0.44), mat_hat)
+		hat_brim.position = Vector3(0.0, 1.50, 0.04)
+		add_child(hat_brim)
 
 	_left_leg = Node3D.new()
 	_left_leg.position = Vector3(-0.12, 0.62, 0.0)
@@ -171,7 +175,7 @@ func _build_mesh() -> void:
 		_carry_mesh.add_child(env)
 		var seal := _make_box(Vector3(0.14, 0.09, 0.12), mat_gold)
 		_carry_mesh.add_child(seal)
-	else:
+	elif carry_type == "core_box":
 		var box := _make_box(Vector3(0.58, 0.22, 0.30), mat_wood)
 		_carry_mesh.add_child(box)
 

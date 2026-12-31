@@ -1,10 +1,10 @@
 class_name CoreTruck3D
 extends PathFollow3D
 
-## Yellow 3D pickup truck following a Path3D road between drilling sites,
-## Processing Base, and Lab with rotating wheels, core cargo, and 3D dust puffs.
+## Yellow 3D pickup truck following a Path3D yard road with rotating wheels,
+## wooden core cargo crates, and rising 3D dust puffs.
 
-@export var base_speed: float = 6.8
+@export var base_speed: float = 6.5
 
 var _wheels: Array[MeshInstance3D] = []
 var _cargo_boxes: Node3D
@@ -25,8 +25,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var speed_mult: float = GameState.get_global_speed_multiplier() \
-		* (1.0 + float(GameState.transport_level - 1) * 0.12 + GameState.get_manager_bonus("logistika_boshligi"))
+	var speed_mult: float = GameState.get_global_speed_multiplier() * (1.0 + GameState.get_kontora_bonus("logistika"))
 	var step: float = base_speed * speed_mult * delta
 	progress += step
 
@@ -34,11 +33,10 @@ func _process(delta: float) -> void:
 		w.rotate_x(step * 1.9)
 
 	if _cargo_boxes != null:
-		_cargo_boxes.visible = GameState.warehouse_cores > 0 or GameState.drilling_rigs_total > 0
+		_cargo_boxes.visible = GameState.field_cores > 0 or GameState.field_rigs_count > 0
 
-	# Spawn & animate 3D dust puffs behind rear wheels
 	_dust_timer += delta
-	if _dust_timer >= 0.22:
+	if _dust_timer >= 0.24:
 		_dust_timer = 0.0
 		_spawn_dust_puff()
 
@@ -63,13 +61,13 @@ func _process(delta: float) -> void:
 func _spawn_dust_puff() -> void:
 	var puff := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.26
-	sm.height = 0.52
+	sm.radius = 0.24
+	sm.height = 0.48
 	sm.radial_segments = 6
 	sm.rings = 4
 	puff.mesh = sm
 	puff.material_override = _mat_dust
-	puff.position = Vector3(randf_range(-0.65, 0.65), 0.22, 1.55)
+	puff.position = Vector3(randf_range(-0.6, 0.6), 0.22, 1.5)
 	add_child(puff)
 	_dust_puffs.append({"node": puff, "age": 0.0})
 
@@ -87,42 +85,42 @@ func _build_mesh() -> void:
 	var body_root := Node3D.new()
 	add_child(body_root)
 
-	var chassis := _make_box(Vector3(1.55, 0.46, 3.2), mat_yellow)
-	chassis.position = Vector3(0.0, 0.58, 0.0)
+	var chassis := _make_box(Vector3(1.5, 0.44, 3.1), mat_yellow)
+	chassis.position = Vector3(0.0, 0.56, 0.0)
 	body_root.add_child(chassis)
 
-	var cab := _make_box(Vector3(1.48, 0.72, 1.25), mat_yellow)
-	cab.position = Vector3(0.0, 1.12, -0.58)
+	var cab := _make_box(Vector3(1.42, 0.70, 1.2), mat_yellow)
+	cab.position = Vector3(0.0, 1.08, -0.56)
 	body_root.add_child(cab)
 
-	var windshield := _make_box(Vector3(1.34, 0.46, 0.10), mat_glass)
-	windshield.position = Vector3(0.0, 1.16, -1.21)
+	var windshield := _make_box(Vector3(1.28, 0.44, 0.10), mat_glass)
+	windshield.position = Vector3(0.0, 1.12, -1.17)
 	body_root.add_child(windshield)
 
-	for sx in [-0.52, 0.52]:
+	for sx in [-0.5, 0.5]:
 		var hl := _make_box(Vector3(0.24, 0.16, 0.08), mat_light)
-		hl.position = Vector3(sx, 0.62, -1.61)
+		hl.position = Vector3(sx, 0.60, -1.56)
 		body_root.add_child(hl)
 
 	_cargo_boxes = Node3D.new()
 	body_root.add_child(_cargo_boxes)
 	for i in range(3):
-		var crate := _make_box(Vector3(1.15, 0.28, 0.42), mat_wood)
-		crate.position = Vector3(0.0, 0.95, 0.35 + float(i) * 0.48)
+		var crate := _make_box(Vector3(1.12, 0.26, 0.40), mat_wood)
+		crate.position = Vector3(0.0, 0.92, 0.34 + float(i) * 0.46)
 		_cargo_boxes.add_child(crate)
 
 	var wheel_offsets: Array[Vector3] = [
-		Vector3(-0.82, 0.36, -0.95),
-		Vector3(0.82, 0.36, -0.95),
-		Vector3(-0.82, 0.36, 0.95),
-		Vector3(0.82, 0.36, 0.95)
+		Vector3(-0.78, 0.34, -0.92),
+		Vector3(0.78, 0.34, -0.92),
+		Vector3(-0.78, 0.34, 0.92),
+		Vector3(0.78, 0.34, 0.92)
 	]
 	for off in wheel_offsets:
 		var wheel := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.34
-		cyl.bottom_radius = 0.34
-		cyl.height = 0.26
+		cyl.top_radius = 0.33
+		cyl.bottom_radius = 0.33
+		cyl.height = 0.25
 		cyl.radial_segments = 12
 		wheel.mesh = cyl
 		wheel.material_override = mat_dark
