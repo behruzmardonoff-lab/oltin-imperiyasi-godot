@@ -1,16 +1,16 @@
 extends CanvasLayer
 
 ## Oltin Imperiyasi - 9:16 Mobile Dark-Slate & Gold HUD (Uzbek UI)
-## Top resource bar, Quest strip, Bottom quick-jump bar, and interactive bottom sheets.
+## Top resource bar, Quest strip, Bottom quick-jump bar + Menejerlar (Managers) tab,
+## and interactive bottom sheets. Empty areas ignore mouse so 3D clicks pass through.
 
 signal jump_to_map
 signal jump_to_hub(hub_id: String)
 signal jump_to_site(site_id: String)
 
-var _active_sheet_type: String = "" # "", "site", "hub"
+var _active_sheet_type: String = "" # "", "site", "hub", "managers"
 var _active_sheet_id: String = ""
 
-# UI references created cleanly in code inside Root
 var _lbl_level: Label
 var _lbl_gold: Label
 var _lbl_cash: Label
@@ -27,7 +27,6 @@ var _sheet_scroll: ScrollContainer
 var _sheet_body: VBoxContainer
 var _last_sheet_refresh_ms: int = 0
 
-# Shared styles
 var _style_card: StyleBoxFlat
 var _style_panel: StyleBoxFlat
 var _style_btn: StyleBoxFlat
@@ -38,6 +37,7 @@ var _style_btn_nav: StyleBoxFlat
 
 
 func _ready() -> void:
+	layer = 10
 	_init_styles()
 	_build_ui()
 	GameState.state_changed.connect(_refresh_hud)
@@ -59,6 +59,13 @@ func open_hub_sheet(hub_id: String) -> void:
 	_rebuild_sheet()
 
 
+func open_managers_sheet() -> void:
+	_active_sheet_type = "managers"
+	_active_sheet_id = ""
+	_sheet_panel.visible = true
+	_rebuild_sheet()
+
+
 func close_sheet() -> void:
 	_active_sheet_type = ""
 	_active_sheet_id = ""
@@ -71,17 +78,18 @@ func close_sheet() -> void:
 # ==============================================================================
 
 func _init_styles() -> void:
-	_style_panel = _make_style(Color(0.07, 0.10, 0.16, 0.94), Color(0.85, 0.68, 0.18, 0.85), 2, 14)
-	_style_card = _make_style(Color(0.12, 0.16, 0.24, 0.95), Color(0.28, 0.36, 0.48, 0.8), 1, 10)
+	_style_panel = _make_style(Color(0.07, 0.10, 0.16, 0.94), Color(0.88, 0.70, 0.18, 0.88), 2, 14)
+	_style_card = _make_style(Color(0.12, 0.16, 0.24, 0.95), Color(0.28, 0.36, 0.48, 0.82), 1, 10)
 	_style_btn = _make_style(Color(0.17, 0.24, 0.36, 1.0), Color(0.36, 0.46, 0.60, 1.0), 1, 8)
 	_style_btn_gold = _make_style(Color(0.76, 0.56, 0.08, 1.0), Color(0.98, 0.82, 0.24, 1.0), 2, 8)
 	_style_btn_warn = _make_style(Color(0.78, 0.32, 0.08, 1.0), Color(1.0, 0.62, 0.20, 1.0), 2, 8)
 	_style_btn_green = _make_style(Color(0.12, 0.52, 0.32, 1.0), Color(0.32, 0.88, 0.56, 1.0), 2, 8)
-	_style_btn_nav = _make_style(Color(0.10, 0.14, 0.22, 0.96), Color(0.82, 0.64, 0.16, 0.75), 1, 10)
+	_style_btn_nav = _make_style(Color(0.10, 0.14, 0.22, 0.96), Color(0.82, 0.64, 0.16, 0.78), 1, 10)
 
 
 func _build_ui() -> void:
 	var root: Control = $Root
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# --- TOP BAR + QUEST STRIP ---
 	var top_vbox := VBoxContainer.new()
@@ -89,12 +97,11 @@ func _build_ui() -> void:
 	top_vbox.offset_left = 10
 	top_vbox.offset_top = 10
 	top_vbox.offset_right = -10
-	top_vbox.offset_bottom = 132
+	top_vbox.offset_bottom = 136
 	top_vbox.add_theme_constant_override("separation", 6)
 	top_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top_vbox)
 
-	# Resource Bar Panel
 	var res_panel := PanelContainer.new()
 	res_panel.add_theme_stylebox_override("panel", _style_panel)
 	top_vbox.add_child(res_panel)
@@ -110,7 +117,6 @@ func _build_ui() -> void:
 	res_hbox.add_theme_constant_override("separation", 10)
 	res_margin.add_child(res_hbox)
 
-	# Daraja
 	var lvl_box := VBoxContainer.new()
 	lvl_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	res_hbox.add_child(lvl_box)
@@ -118,7 +124,6 @@ func _build_ui() -> void:
 	_lbl_level = _make_value_label("Lv.1", Color(0.55, 0.86, 1.0))
 	lvl_box.add_child(_lbl_level)
 
-	# Oltin kg
 	var gold_box := VBoxContainer.new()
 	gold_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	res_hbox.add_child(gold_box)
@@ -126,7 +131,6 @@ func _build_ui() -> void:
 	_lbl_gold = _make_value_label("0.00 kg", Color(1.0, 0.86, 0.24))
 	gold_box.add_child(_lbl_gold)
 
-	# Pul + $/s
 	var cash_box := VBoxContainer.new()
 	cash_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	res_hbox.add_child(cash_box)
@@ -136,7 +140,6 @@ func _build_ui() -> void:
 	_lbl_income = _make_small_label("+$0/s", Color(0.75, 0.95, 0.82))
 	cash_box.add_child(_lbl_income)
 
-	# Quest Strip Button
 	_btn_quest = Button.new()
 	_btn_quest.text = "Topshiriq yuklanmoqda..."
 	_btn_quest.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -149,7 +152,6 @@ func _build_ui() -> void:
 	_btn_quest.pressed.connect(_on_quest_pressed)
 	top_vbox.add_child(_btn_quest)
 
-	# Offline Earnings Banner (hidden by default)
 	_offline_panel = PanelContainer.new()
 	_offline_panel.add_theme_stylebox_override("panel", _style_panel)
 	_offline_panel.visible = false
@@ -175,7 +177,7 @@ func _build_ui() -> void:
 	_sheet_panel.offset_left = 10
 	_sheet_panel.offset_right = -10
 	_sheet_panel.offset_bottom = -82
-	_sheet_panel.offset_top = -470
+	_sheet_panel.offset_top = -476
 	_sheet_panel.add_theme_stylebox_override("panel", _style_panel)
 	_sheet_panel.visible = false
 	root.add_child(_sheet_panel)
@@ -215,14 +217,14 @@ func _build_ui() -> void:
 	_sheet_body.add_theme_constant_override("separation", 8)
 	_sheet_scroll.add_child(_sheet_body)
 
-	# --- BOTTOM QUICK-JUMP BAR ---
+	# --- BOTTOM QUICK-JUMP BAR (6 compact buttons for 540px width) ---
 	var nav_bar := HBoxContainer.new()
 	nav_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	nav_bar.offset_left = 8
-	nav_bar.offset_right = -8
+	nav_bar.offset_left = 6
+	nav_bar.offset_right = -6
 	nav_bar.offset_top = -72
 	nav_bar.offset_bottom = -10
-	nav_bar.add_theme_constant_override("separation", 6)
+	nav_bar.add_theme_constant_override("separation", 5)
 	root.add_child(nav_bar)
 
 	var btn_map := _make_nav_btn("Xarita")
@@ -240,6 +242,10 @@ func _build_ui() -> void:
 	var btn_kontora := _make_nav_btn("3. Kontora")
 	btn_kontora.pressed.connect(func() -> void: jump_to_hub.emit("kontora"))
 	nav_bar.add_child(btn_kontora)
+
+	var btn_managers := _make_nav_btn("Menejer")
+	btn_managers.pressed.connect(open_managers_sheet)
+	nav_bar.add_child(btn_managers)
 
 	_btn_boost = _make_nav_btn("2x Boost")
 	_btn_boost.add_theme_stylebox_override("normal", _style_btn_gold)
@@ -281,6 +287,8 @@ func _rebuild_sheet() -> void:
 
 	if _active_sheet_type == "site":
 		_build_site_sheet(_active_sheet_id)
+	elif _active_sheet_type == "managers":
+		_build_managers_sheet()
 	elif _active_sheet_type == "hub":
 		match _active_sheet_id:
 			"baza":
@@ -308,7 +316,6 @@ func _build_site_sheet(site_id: String) -> void:
 	], Color(0.76, 0.83, 0.92))
 	_sheet_body.add_child(region_lbl)
 
-	# Locked site
 	if not bool(st["unlocked"]):
 		var u_cost: float = float(cfg.get("unlock_cost", 0.0))
 		var card := _make_card_box()
@@ -319,7 +326,6 @@ func _build_site_sheet(site_id: String) -> void:
 		card.add_child(btn_unlock)
 		return
 
-	# Survey in progress
 	if not bool(st["survey_done"]):
 		var card := _make_card_box()
 		var pct: int = int(float(st["survey_progress"]) * 100.0)
@@ -330,7 +336,6 @@ func _build_site_sheet(site_id: String) -> void:
 		card.add_child(pb)
 		return
 
-	# Depth & Assay status card
 	var target_d: float = float(cfg.get("target_depth_m", 120.0))
 	var cur_d: float = float(st["depth_m"])
 	var info_card := _make_card_box()
@@ -343,7 +348,6 @@ func _build_site_sheet(site_id: String) -> void:
 	var assay_text: String = "Tahlil natijasi: %.2f g/t (Tasdiqlangan)" % float(st["assay_grade_gt"]) if bool(st["assay_done"]) else "Tahlil natijasi: Kutilmoqda (2. Laboratoriyaga yuboring)"
 	info_card.add_child(_make_info_label(assay_text, Color(1.0, 0.86, 0.30) if bool(st["assay_done"]) else Color(0.95, 0.65, 0.35)))
 
-	# Quarry card (if open or ready)
 	if bool(st["quarry_open"]):
 		var q_card := _make_card_box()
 		var q_inc: float = GameState.get_site_quarry_income(site_id)
@@ -364,7 +368,6 @@ func _build_site_sheet(site_id: String) -> void:
 		btn_open.pressed.connect(func() -> void: GameState.open_quarry(site_id))
 		q_card.add_child(btn_open)
 
-	# Drilling Rig Assignment & Upgrades
 	var rig_card := _make_card_box()
 	var assigned: int = int(st["assigned_rigs"])
 	var free_rigs: int = GameState.get_free_rigs()
@@ -403,14 +406,13 @@ func _build_baza_sheet() -> void:
 	_sheet_title.text = "1. Baza (Qayta Ishlash Zanjiri)"
 
 	var pipe := _make_card_box()
-	pipe.add_child(_make_info_label("Oqim: Ombor (%d/%d) -> Kesilgan (%d) -> Maydalangan (%d)" % [
+	pipe.add_child(_make_info_label("Konveyer: Ombor (%d/%d) -> Kesilgan (%d) -> Maydalangan (%d)" % [
 		GameState.warehouse_cores,
 		GameState.get_warehouse_capacity(),
 		GameState.cut_cores,
 		GameState.crushed_samples
 	], Color(1.0, 0.90, 0.45)))
 
-	# Warehouse
 	var wh_card := _make_card_box()
 	var wh_cost: float = GameState.get_warehouse_upgrade_cost()
 	wh_card.add_child(_make_info_label("Markaziy Kern Ombori (Lv.%d) • Sig'im: %d kern" % [GameState.warehouse_level, GameState.get_warehouse_capacity()], Color(0.95, 0.96, 0.98)))
@@ -419,7 +421,6 @@ func _build_baza_sheet() -> void:
 	btn_wh.pressed.connect(func() -> void: GameState.upgrade_warehouse())
 	wh_card.add_child(btn_wh)
 
-	# Core Cutting
 	var cut_card := _make_card_box()
 	var cut_cost: float = GameState.get_cutting_upgrade_cost()
 	if GameState.core_cutting_broken:
@@ -435,7 +436,6 @@ func _build_baza_sheet() -> void:
 		btn_up_cut.pressed.connect(func() -> void: GameState.upgrade_core_cutting())
 		cut_card.add_child(btn_up_cut)
 
-	# 2-Stage Crushing
 	var cr_card := _make_card_box()
 	var cr_cost: float = GameState.get_crushing_upgrade_cost()
 	if GameState.crushing_broken:
@@ -451,7 +451,6 @@ func _build_baza_sheet() -> void:
 		btn_up_cr.pressed.connect(func() -> void: GameState.upgrade_crushing())
 		cr_card.add_child(btn_up_cr)
 
-	# Transport
 	var tr_card := _make_card_box()
 	var tr_cost: float = GameState.get_transport_upgrade_cost()
 	tr_card.add_child(_make_info_label("Kern Tashish Pikapi (Lv.%d) • Sig'im: %d kern" % [GameState.transport_level, GameState.get_transport_capacity()], Color(0.95, 0.96, 0.98)))
@@ -484,7 +483,6 @@ func _build_lab_sheet() -> void:
 		own_card.add_child(btn_up)
 		return
 
-	# External Lab Contracts
 	var active_c: Dictionary = GameState.get_active_lab_contract()
 	var send_cost: float = float(active_c.get("cost_per_batch", 220.0))
 	var send_btn := _make_action_btn("Namunalarni Tahlilga Yuborish ($%s)" % GameState.format_number(send_cost), _style_btn_green)
@@ -492,7 +490,8 @@ func _build_lab_sheet() -> void:
 	send_btn.pressed.connect(func() -> void: GameState.start_lab_batch())
 	status_card.add_child(send_btn)
 
-	var auto_btn := _make_action_btn("Avto-yuborish: %s" % ("YOQILGAN" if GameState.auto_send_lab else "O'CHIQ"), _style_btn_gold if GameState.auto_send_lab else _style_btn)
+	var auto_active: bool = GameState.auto_send_lab or GameState.is_manager_hired("bosh_laborant")
+	var auto_btn := _make_action_btn("Avto-yuborish: %s" % ("YOQILGAN" if auto_active else "O'CHIQ"), _style_btn_gold if auto_active else _style_btn)
 	auto_btn.pressed.connect(func() -> void:
 		GameState.auto_send_lab = not GameState.auto_send_lab
 		GameState.state_changed.emit()
@@ -515,7 +514,6 @@ func _build_lab_sheet() -> void:
 		sel_btn.pressed.connect(func() -> void: GameState.select_lab_contract(c_id))
 		c_card.add_child(sel_btn)
 
-	# Buy Own Lab
 	var own_cost: float = float(GameState.balance.get("own_lab", {}).get("purchase_cost", 16000.0))
 	var buy_card := _make_card_box()
 	buy_card.add_child(_make_info_label("Shaxsiy Laboratoriya sotib olsangiz tahlillar BEPUL va AVTO bo'ladi!", Color(0.55, 0.92, 1.0)))
@@ -543,6 +541,35 @@ func _build_kontora_sheet() -> void:
 		card.add_child(btn)
 
 
+func _build_managers_sheet() -> void:
+	_sheet_title.text = "Menejerlar (Mutaxassislar)"
+	for mgr in GameState.balance.get("managers", []):
+		var m_id: String = str(mgr.get("id", ""))
+		var lvl: int = GameState.get_manager_level(m_id)
+		var max_lvl: int = int(mgr.get("max_level", 10))
+		var bonus_pct: int = int(roundf(GameState.get_manager_bonus(m_id) * 100.0))
+		var cost: float = GameState.get_manager_cost(m_id)
+
+		var card := _make_card_box()
+		var status_tag: String = "Yollanmagan" if lvl == 0 else "Lv.%d/%d • +%d%%" % [lvl, max_lvl, bonus_pct]
+		card.add_child(_make_info_label("%s — %s (%s)" % [str(mgr.get("title", "")), str(mgr.get("name", "")), status_tag], Color(1.0, 0.88, 0.34) if lvl > 0 else Color(0.92, 0.95, 1.0)))
+		card.add_child(_make_small_label("%s: %s" % [str(mgr.get("station", "")), str(mgr.get("description", ""))], Color(0.74, 0.82, 0.90)))
+
+		var btn_label: String = "MAX DARAJA"
+		var btn_style: StyleBoxFlat = _style_btn
+		if lvl == 0:
+			btn_label = "Ishga Olish ($%s)" % GameState.format_number(cost)
+			btn_style = _style_btn_green
+		elif lvl < max_lvl:
+			btn_label = "Darajani Oshirish ($%s)" % GameState.format_number(cost)
+			btn_style = _style_btn_gold
+
+		var btn := _make_action_btn(btn_label, btn_style)
+		btn.disabled = lvl >= max_lvl or GameState.cash < cost
+		btn.pressed.connect(func() -> void: GameState.hire_or_upgrade_manager(m_id))
+		card.add_child(btn)
+
+
 # ==============================================================================
 # CALLBACKS & STYLE HELPERS
 # ==============================================================================
@@ -555,6 +582,8 @@ func _on_quest_pressed() -> void:
 		jump_to_hub.emit(t_id)
 	elif t_type == "site":
 		jump_to_site.emit(t_id)
+	elif t_type == "managers":
+		open_managers_sheet()
 	else:
 		jump_to_map.emit()
 
@@ -562,7 +591,7 @@ func _on_quest_pressed() -> void:
 func _on_offline_earnings(seconds_away: int, cash_earned: float) -> void:
 	if _offline_panel == null or _offline_label == null:
 		return
-	var mins: int = maxi(1, int(seconds_away / 60))
+	var mins: int = maxi(1, int(floor(float(seconds_away) / 60.0)))
 	_offline_label.text = "Oflayn daromad (%d daq): +$%s yig'ildi!" % [mins, GameState.format_number(cash_earned)]
 	_offline_panel.visible = true
 
@@ -587,7 +616,7 @@ func _make_nav_btn(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", 12)
 	b.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
 	b.add_theme_stylebox_override("normal", _style_btn_nav)
 	b.add_theme_stylebox_override("hover", _style_btn)

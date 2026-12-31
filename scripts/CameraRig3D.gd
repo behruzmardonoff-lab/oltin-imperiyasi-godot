@@ -2,28 +2,27 @@ class_name CameraRig3D
 extends Node3D
 
 ## Smooth touch/mouse pan, pinch/wheel zoom, right-click/two-finger orbit,
-## clamped polar angle, and smooth fly_to(target_pos) interpolation.
+## clamped polar angle, and Lumber Inc.-style ~45-degree isometric framing on frame 1.
 
 signal tapped(screen_pos: Vector2)
 
 @export var min_zoom: float = 12.0
-@export var max_zoom: float = 54.0
-@export var min_pitch_deg: float = -68.0
-@export var max_pitch_deg: float = -22.0
-@export var pan_bounds_min: Vector2 = Vector2(-26.0, -36.0)
-@export var pan_bounds_max: Vector2 = Vector2(26.0, 24.0)
+@export var max_zoom: float = 52.0
+@export var min_pitch_deg: float = -66.0
+@export var max_pitch_deg: float = -24.0
+@export var pan_bounds_min: Vector2 = Vector2(-22.0, -26.0)
+@export var pan_bounds_max: Vector2 = Vector2(22.0, 18.0)
 
-var _target_pos: Vector3 = Vector3(0.0, 0.0, 2.0)
-var _target_yaw: float = 0.0
-var _target_pitch: float = deg_to_rad(-44.0)
-var _target_zoom: float = 34.0
+var _target_pos: Vector3 = Vector3(-0.5, 0.0, 1.0)
+var _target_yaw: float = deg_to_rad(18.0)
+var _target_pitch: float = deg_to_rad(-45.0)
+var _target_zoom: float = 28.0
 
 var _is_panning: bool = false
 var _is_orbiting: bool = false
 var _press_pos: Vector2 = Vector2.ZERO
 var _drag_distance: float = 0.0
 
-# Multi-touch tracking
 var _touches: Dictionary = {}
 var _prev_pinch_dist: float = 0.0
 var _prev_two_center: Vector2 = Vector2.ZERO
@@ -39,6 +38,7 @@ func _ready() -> void:
 		_pivot.rotation.x = _target_pitch
 	if camera != null:
 		camera.position = Vector3(0.0, 0.0, _target_zoom)
+		camera.current = true
 
 
 func _process(delta: float) -> void:
@@ -58,10 +58,10 @@ func fly_to(world_pos: Vector3, zoom_dist: float = -1.0) -> void:
 
 
 func reset_overview() -> void:
-	_target_pos = Vector3(0.0, 0.0, -4.0)
-	_target_yaw = 0.0
-	_target_pitch = deg_to_rad(-46.0)
-	_target_zoom = 44.0
+	_target_pos = Vector3(-0.5, 0.0, -2.0)
+	_target_yaw = deg_to_rad(18.0)
+	_target_pitch = deg_to_rad(-45.0)
+	_target_zoom = 34.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -79,9 +79,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_is_orbiting = mb.pressed
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			_target_zoom = clampf(_target_zoom - 3.0, min_zoom, max_zoom)
+			_target_zoom = clampf(_target_zoom - 2.8, min_zoom, max_zoom)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			_target_zoom = clampf(_target_zoom + 3.0, min_zoom, max_zoom)
+			_target_zoom = clampf(_target_zoom + 2.8, min_zoom, max_zoom)
 
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event

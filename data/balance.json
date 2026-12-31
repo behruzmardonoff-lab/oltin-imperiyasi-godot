@@ -20,9 +20,9 @@
     "rig_buy_cost_mult": 1.85,
     "rig_upgrade_cost_base": 500.0,
     "rig_upgrade_cost_mult": 1.55,
-    "base_drill_speed_m_per_sec": 4.2,
+    "base_drill_speed_m_per_sec": 4.8,
     "meters_per_core_sample": 10.0,
-    "survey_duration_sec": 8.0,
+    "survey_duration_sec": 7.0,
     "xp_per_level_base": 100.0,
     "xp_per_level_mult": 1.45
   },
@@ -31,19 +31,19 @@
       "id": "baza",
       "name": "1. Baza (Qayta Ishlash)",
       "short_name": "1. Baza",
-      "position": [0.0, 0.0, 12.0]
+      "position": [0.0, 0.0, 4.0]
     },
     "lab": {
       "id": "lab",
       "name": "2. Laboratoriya",
       "short_name": "2. Lab",
-      "position": [-14.0, 0.0, 14.0]
+      "position": [-12.5, 0.0, 9.5]
     },
     "kontora": {
       "id": "kontora",
       "name": "3. Kontora (Boshqaruv)",
       "short_name": "3. Kontora",
-      "position": [14.0, 0.0, 14.0]
+      "position": [12.5, 0.0, 9.5]
     }
   },
   "base_modules": {
@@ -57,16 +57,16 @@
     "core_cutting": {
       "name": "Kern Kesish Sexi",
       "repair_cost": 350.0,
-      "base_speed": 0.45,
-      "speed_per_level": 0.22,
+      "base_speed": 0.55,
+      "speed_per_level": 0.25,
       "upgrade_cost_base": 550.0,
       "upgrade_cost_mult": 1.55
     },
     "crushing": {
       "name": "2-Bosqichli Maydalash (Jag' + Pulverizator)",
       "repair_cost": 500.0,
-      "base_speed": 0.40,
-      "speed_per_level": 0.20,
+      "base_speed": 0.50,
+      "speed_per_level": 0.22,
       "upgrade_cost_base": 750.0,
       "upgrade_cost_mult": 1.58
     },
@@ -74,7 +74,7 @@
       "name": "Kern Tashish Avtoparki",
       "base_capacity": 6,
       "capacity_per_level": 4,
-      "base_trip_sec": 7.5,
+      "base_trip_sec": 6.5,
       "upgrade_cost_base": 700.0,
       "upgrade_cost_mult": 1.60
     }
@@ -85,7 +85,7 @@
       "name": "Oddiy Tashqi Lab",
       "description": "Arzon shartnoma, o'rtacha tezlikda tahlil",
       "cost_per_batch": 220.0,
-      "duration_sec": 12.0,
+      "duration_sec": 10.0,
       "batch_size": 4,
       "grade_bonus": 1.0
     },
@@ -94,7 +94,7 @@
       "name": "Sertifikatli Lab",
       "description": "Tezroq tahlil va +18% aniqlik bonusi",
       "cost_per_batch": 620.0,
-      "duration_sec": 8.0,
+      "duration_sec": 7.0,
       "batch_size": 6,
       "grade_bonus": 1.18
     },
@@ -103,7 +103,7 @@
       "name": "Xalqaro Ekspertiza",
       "description": "Eng tezkor tahlil va +38% yuqori baho",
       "cost_per_batch": 1450.0,
-      "duration_sec": 5.0,
+      "duration_sec": 4.5,
       "batch_size": 8,
       "grade_bonus": 1.38
     }
@@ -111,7 +111,7 @@
   "own_lab": {
     "name": "Shaxsiy Laboratoriya",
     "purchase_cost": 16000.0,
-    "base_duration_sec": 4.5,
+    "base_duration_sec": 4.0,
     "base_batch_size": 8,
     "base_grade_bonus": 1.30,
     "upgrade_cost_base": 4500.0,
@@ -155,12 +155,86 @@
       "max_level": 15
     }
   ],
+  "managers": [
+    {
+      "id": "bosh_geolog",
+      "name": "Sardor Karimov",
+      "title": "Bosh Geolog",
+      "station": "Qidiruv va Oltin Tarkibi",
+      "description": "Qidiruvni tezlashtiradi va g/t oltin tarkibini +15%/daraja oshiradi.",
+      "hire_cost": 400.0,
+      "upgrade_base": 650.0,
+      "upgrade_mult": 1.75,
+      "bonus_per_level": 0.15,
+      "max_level": 10
+    },
+    {
+      "id": "burgulash_ustasi",
+      "name": "Jasur Alimov",
+      "title": "Burg'ulash Ustasi",
+      "station": "Burg'ulash Maydonlari",
+      "description": "Barcha burg'ulash uskunalari tezligini +20%/daraja oshiradi.",
+      "hire_cost": 550.0,
+      "upgrade_base": 800.0,
+      "upgrade_mult": 1.75,
+      "bonus_per_level": 0.20,
+      "max_level": 10
+    },
+    {
+      "id": "kesish_ustasi",
+      "name": "Rustam Tursunov",
+      "title": "Kesish Ustasi",
+      "station": "Kern Kesish Sexi",
+      "description": "Kern kesish konveyerini +25%/daraja tezlashtiradi.",
+      "hire_cost": 700.0,
+      "upgrade_base": 950.0,
+      "upgrade_mult": 1.78,
+      "bonus_per_level": 0.25,
+      "max_level": 10
+    },
+    {
+      "id": "maydalash_ustasi",
+      "name": "Dilshod Rahimov",
+      "title": "Maydalash Ustasi",
+      "station": "2-Bosqichli Maydalash",
+      "description": "Jag'li maydalagich va pulverizator tezligini +25%/daraja oshiradi.",
+      "hire_cost": 900.0,
+      "upgrade_base": 1200.0,
+      "upgrade_mult": 1.80,
+      "bonus_per_level": 0.25,
+      "max_level": 10
+    },
+    {
+      "id": "bosh_laborant",
+      "name": "Malika Usmonova",
+      "title": "Bosh Laborant",
+      "station": "Laboratoriya Tahlili",
+      "description": "Tahlilni avtomatik yuboradi va tahlil tezligi/daromadini +20%/daraja oshiradi.",
+      "hire_cost": 1400.0,
+      "upgrade_base": 1900.0,
+      "upgrade_mult": 1.82,
+      "bonus_per_level": 0.20,
+      "max_level": 10
+    },
+    {
+      "id": "logistika_boshligi",
+      "name": "Bobur Toshmatov",
+      "title": "Logistika Boshlig'i",
+      "station": "Avtopark va Karyerlar",
+      "description": "Pikap/avtoyuklagich tezligi va Karyer +$/s daromadini +18%/daraja oshiradi.",
+      "hire_cost": 1800.0,
+      "upgrade_base": 2500.0,
+      "upgrade_mult": 1.85,
+      "bonus_per_level": 0.18,
+      "max_level": 10
+    }
+  ],
   "sites": [
     {
       "id": "qizilqum",
       "name": "Qizilqum Chekkasi",
       "region": "Navoiy janubi",
-      "position": [-16.0, 0.0, -14.0],
+      "position": [-9.5, 0.0, -7.5],
       "unlocked_at_start": true,
       "unlock_cost": 0.0,
       "target_depth_m": 120.0,
@@ -174,7 +248,7 @@
       "id": "zarafshon",
       "name": "Zarafshon Terrasasi",
       "region": "Markaziy Qizilqum",
-      "position": [0.0, 0.0, -16.0],
+      "position": [1.5, 0.0, -9.5],
       "unlocked_at_start": false,
       "unlock_cost": 3500.0,
       "target_depth_m": 200.0,
@@ -188,7 +262,7 @@
       "id": "nurota",
       "name": "Nurota Tizmasi",
       "region": "Nurota tog'lari",
-      "position": [16.0, 0.0, -14.0],
+      "position": [12.0, 0.0, -7.0],
       "unlocked_at_start": false,
       "unlock_cost": 9500.0,
       "target_depth_m": 320.0,
@@ -202,7 +276,7 @@
       "id": "olmaliq",
       "name": "Olmaliq Kamarlari",
       "region": "Toshkent viloyati",
-      "position": [-15.0, 0.0, -28.0],
+      "position": [-10.5, 0.0, -18.5],
       "unlocked_at_start": false,
       "unlock_cost": 26000.0,
       "target_depth_m": 480.0,
@@ -216,7 +290,7 @@
       "id": "chotqol",
       "name": "Chotqol Yoriqlari",
       "region": "G'arbiy Tyan-Shan",
-      "position": [2.0, 0.0, -30.0],
+      "position": [1.0, 0.0, -20.5],
       "unlocked_at_start": false,
       "unlock_cost": 68000.0,
       "target_depth_m": 680.0,
@@ -230,7 +304,7 @@
       "id": "muruntov",
       "name": "Muruntov Chuqurligi",
       "region": "Buyuk Oltin Koni",
-      "position": [17.0, 0.0, -28.0],
+      "position": [12.5, 0.0, -18.5],
       "unlocked_at_start": false,
       "unlock_cost": 180000.0,
       "target_depth_m": 1000.0,

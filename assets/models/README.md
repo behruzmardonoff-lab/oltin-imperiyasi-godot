@@ -1,13 +1,16 @@
 # 3D Models (`assets/models/`)
 
-This folder is ready for drop-in `.glb` / `.gltf` 3D assets to replace the built-in stylized low-poly `MeshInstance3D` procedural placeholders.
+This folder supports **automatic `.glb` / `.gltf` loading** via `scripts/ModelLoader.gd`.
+Drop any matching `.glb` file here and restart the game — it will replace the procedural low-poly mesh automatically with zero code changes!
 
-## Recommended Swap Targets
-- `drilling_rig.glb` -> used by `scripts/entities/DrillingRig3D.gd`
-- `core_truck.glb` -> used by `scripts/entities/CoreTruck3D.gd`
-- `worker.glb` -> used by `scripts/entities/Worker3D.gd`
-- `processing_base.glb` -> used by `scripts/entities/ProcessingBase3D.gd`
-- `gold_quarry.glb` -> used by `scripts/entities/GoldQuarry3D.gd`
-- `lab_building.glb` / `kontora_building.glb` -> used by `scripts/World3D.gd`
+## Supported Auto-Loaded Filenames
+- `worker.glb` -> `scripts/entities/Worker3D.gd`
+- `forklift.glb` -> `scripts/entities/Forklift3D.gd`
+- `truck.glb` -> `scripts/entities/CoreTruck3D.gd`
+- `drilling_rig.glb` -> `scripts/entities/DrillingRig3D.gd`
+- `warehouse.glb` -> `scripts/entities/ProcessingBase3D.gd`
+- `excavator.glb` -> `scripts/entities/GoldQuarry3D.gd`
+- `lab_building.glb` -> `scripts/World3D.gd`
+- `kontora_building.glb` -> `scripts/World3D.gd`
 
-All current entities construct clean procedural low-poly meshes in code so the project runs immediately with zero external dependencies.
+When a file is not present, the game renders its built-in multi-part stylized low-poly 3D meshes so pressing **F5** runs immediately with 0 errors.
