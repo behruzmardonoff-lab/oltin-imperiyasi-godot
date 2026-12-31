@@ -6,17 +6,17 @@ extends Node3D
 
 signal tapped(screen_pos: Vector2)
 
-@export var min_zoom: float = 12.0
-@export var max_zoom: float = 52.0
+@export var min_zoom: float = 10.0
+@export var max_zoom: float = 48.0
 @export var min_pitch_deg: float = -66.0
 @export var max_pitch_deg: float = -24.0
 @export var pan_bounds_min: Vector2 = Vector2(-22.0, -26.0)
 @export var pan_bounds_max: Vector2 = Vector2(22.0, 18.0)
 
-var _target_pos: Vector3 = Vector3(-0.5, 0.0, 1.0)
-var _target_yaw: float = deg_to_rad(18.0)
-var _target_pitch: float = deg_to_rad(-45.0)
-var _target_zoom: float = 28.0
+var _target_pos: Vector3 = Vector3(0.0, 0.0, 0.4)
+var _target_yaw: float = deg_to_rad(14.0)
+var _target_pitch: float = deg_to_rad(-47.0)
+var _target_zoom: float = 22.5
 
 var _is_panning: bool = false
 var _is_orbiting: bool = false

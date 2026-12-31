@@ -23,6 +23,7 @@ var _floating_labels: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	ModelLoader.ensure_initialized()
 	camera_rig.tapped.connect(_on_screen_tapped)
 	GameState.floating_text_requested.connect(_spawn_floating_text)
 	GameState.contract_started.connect(_on_contract_started)
@@ -65,18 +66,18 @@ func switch_to_scene(scene_name: String) -> void:
 		"sexlar":
 			_active_scene_node = WORKSHOPS_SCENE.instantiate() as Node3D
 			entities_root.add_child(_active_scene_node)
-			camera_rig.fly_to(Vector3(0.0, 0.0, 0.2), 27.0)
+			camera_rig.fly_to(Vector3(0.0, 0.0, 0.4), 22.5)
 			_apply_lighting("industrial")
 		"kontora":
 			_active_scene_node = KONTORA_SCENE.instantiate() as Node3D
 			entities_root.add_child(_active_scene_node)
-			camera_rig.fly_to(Vector3(0.0, 0.0, 0.5), 26.5)
+			camera_rig.fly_to(Vector3(0.0, 0.0, 0.6), 22.0)
 			_apply_lighting("city")
 		_:
 			_active_scene_name = "dala"
 			_active_scene_node = FIELD_SCENE.instantiate() as Node3D
 			entities_root.add_child(_active_scene_node)
-			camera_rig.fly_to(Vector3(0.0, 0.0, 0.5), 27.0)
+			camera_rig.fly_to(Vector3(0.0, 0.0, 0.2), 23.0)
 			_apply_lighting(GameState.get_active_biome())
 
 
@@ -88,6 +89,11 @@ func _on_contract_started(_contract_id: String, biome: String) -> void:
 
 
 func _apply_lighting(theme: String) -> void:
+	if sun_light != null:
+		sun_light.shadow_enabled = true
+		sun_light.shadow_bias = 0.03
+		sun_light.shadow_blur = 1.25
+
 	if world_env == null or world_env.environment == null or world_env.environment.sky == null:
 		return
 	var sky_mat: Material = world_env.environment.sky.sky_material
@@ -101,37 +107,37 @@ func _apply_lighting(theme: String) -> void:
 			psm.sky_horizon_color = Color(0.96, 0.64, 0.42)
 			psm.ground_horizon_color = Color(0.76, 0.42, 0.26)
 			if sun_light != null:
-				sun_light.light_color = Color(1.0, 0.84, 0.68)
-				sun_light.light_energy = 1.35
+				sun_light.light_color = Color(1.0, 0.86, 0.70)
+				sun_light.light_energy = 1.40
 		"alpine_mountains":
-			psm.sky_top_color = Color(0.18, 0.46, 0.84)
-			psm.sky_horizon_color = Color(0.78, 0.88, 0.96)
-			psm.ground_horizon_color = Color(0.50, 0.56, 0.50)
+			psm.sky_top_color = Color(0.18, 0.48, 0.86)
+			psm.sky_horizon_color = Color(0.80, 0.90, 0.98)
+			psm.ground_horizon_color = Color(0.52, 0.58, 0.52)
 			if sun_light != null:
-				sun_light.light_color = Color(0.96, 0.98, 1.0)
-				sun_light.light_energy = 1.25
+				sun_light.light_color = Color(0.98, 0.99, 1.0)
+				sun_light.light_energy = 1.32
 		"frozen_north":
 			psm.sky_top_color = Color(0.24, 0.48, 0.78)
 			psm.sky_horizon_color = Color(0.84, 0.93, 1.0)
 			psm.ground_horizon_color = Color(0.82, 0.89, 0.96)
 			if sun_light != null:
-				sun_light.light_color = Color(0.88, 0.95, 1.0)
-				sun_light.light_energy = 1.18
-		"city", "industrial":
-			psm.sky_top_color = Color(0.26, 0.56, 0.88)
-			psm.sky_horizon_color = Color(0.88, 0.90, 0.92)
-			psm.ground_horizon_color = Color(0.48, 0.50, 0.54)
-			if sun_light != null:
-				sun_light.light_color = Color(1.0, 0.98, 0.94)
+				sun_light.light_color = Color(0.90, 0.96, 1.0)
 				sun_light.light_energy = 1.25
+		"city", "industrial":
+			psm.sky_top_color = Color(0.28, 0.60, 0.92)
+			psm.sky_horizon_color = Color(0.94, 0.93, 0.86)
+			psm.ground_horizon_color = Color(0.58, 0.66, 0.52)
+			if sun_light != null:
+				sun_light.light_color = Color(1.0, 0.97, 0.89)
+				sun_light.light_energy = 1.42
 		_:
 			# golden_desert
-			psm.sky_top_color = Color(0.24, 0.54, 0.88)
-			psm.sky_horizon_color = Color(0.96, 0.85, 0.68)
+			psm.sky_top_color = Color(0.24, 0.56, 0.90)
+			psm.sky_horizon_color = Color(0.97, 0.87, 0.70)
 			psm.ground_horizon_color = Color(0.88, 0.76, 0.56)
 			if sun_light != null:
-				sun_light.light_color = Color(1.0, 0.95, 0.84)
-				sun_light.light_energy = 1.30
+				sun_light.light_color = Color(1.0, 0.96, 0.85)
+				sun_light.light_energy = 1.38
 
 
 func _on_screen_tapped(screen_pos: Vector2) -> void:

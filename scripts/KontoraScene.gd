@@ -28,14 +28,25 @@ func _build_city_block_and_hq_shell() -> void:
 	var mat_car_2 := _make_mat(Color(0.22, 0.54, 0.86), 0.35, 0.3)
 
 	# Paved city street base
-	var street := _make_box(Vector3(64.0, 0.8, 54.0), mat_asphalt)
+	var street := _make_box(Vector3(72.0, 0.8, 62.0), mat_asphalt)
 	street.position = Vector3(0.0, -0.4, 0.0)
 	add_child(street)
 
-	# Raised city sidewalk block
+	# Road lane markings along the south boulevard
+	var mat_stripe := _make_mat(Color(0.96, 0.84, 0.28), 0.55, 0.0)
+	for dx in range(-26, 28, 4):
+		var dash := _make_box(Vector3(1.8, 0.02, 0.22), mat_stripe)
+		dash.position = Vector3(float(dx), 0.02, 12.6)
+		add_child(dash)
+
+	# Raised city sidewalk block with bright curb
 	var sidewalk := _make_box(Vector3(24.0, 0.22, 18.0), mat_sidewalk)
 	sidewalk.position = Vector3(0.0, 0.11, 0.0)
 	add_child(sidewalk)
+
+	var curb_s := _make_box(Vector3(24.2, 0.25, 0.28), _make_mat(Color(0.84, 0.86, 0.89), 0.82, 0.0))
+	curb_s.position = Vector3(0.0, 0.12, 9.05)
+	add_child(curb_s)
 
 	# Parked stylized city cars on the south street
 	var car1 := _make_box(Vector3(2.8, 0.95, 1.45), mat_car_1)
@@ -87,21 +98,21 @@ func _build_city_backdrop_structures() -> void:
 
 func _build_kontora_rooms() -> void:
 	var specs: Array = [
-		{"id": "geologlar",  "pos": Vector3(-4.6, 0.24, -3.2), "carpet": Color(0.24, 0.46, 0.38), "suit": Color(0.20, 0.62, 0.46)},
-		{"id": "menejerlar", "pos": Vector3(4.6,  0.24, -3.2), "carpet": Color(0.24, 0.34, 0.54), "suit": Color(0.22, 0.44, 0.82)},
-		{"id": "logistika",  "pos": Vector3(-4.6, 0.24,  3.2), "carpet": Color(0.48, 0.38, 0.24), "suit": Color(0.88, 0.54, 0.16)},
-		{"id": "sotuv",      "pos": Vector3(4.6,  0.24,  3.2), "carpet": Color(0.46, 0.38, 0.18), "suit": Color(0.92, 0.74, 0.14)}
+		{"id": "geologlar",  "pos": Vector3(-4.6, 0.24, -3.2), "carpet": Color(0.32, 0.58, 0.48), "suit": Color(0.20, 0.62, 0.46)},
+		{"id": "menejerlar", "pos": Vector3(4.6,  0.24, -3.2), "carpet": Color(0.34, 0.48, 0.70), "suit": Color(0.22, 0.44, 0.82)},
+		{"id": "logistika",  "pos": Vector3(-4.6, 0.24,  3.2), "carpet": Color(0.66, 0.52, 0.34), "suit": Color(0.88, 0.54, 0.16)},
+		{"id": "sotuv",      "pos": Vector3(4.6,  0.24,  3.2), "carpet": Color(0.64, 0.54, 0.26), "suit": Color(0.92, 0.74, 0.14)}
 	]
 
-	var mat_desk := _make_mat(Color(0.76, 0.62, 0.42), 0.55, 0.05)
-	var mat_screen := _make_mat(Color(0.32, 0.82, 1.0), 0.2, 0.1)
+	var mat_desk := _make_mat(Color(0.80, 0.66, 0.44), 0.52, 0.05)
+	var mat_screen := _make_mat(Color(0.32, 0.84, 1.0), 0.2, 0.1)
 	mat_screen.emission_enabled = true
-	mat_screen.emission = Color(0.25, 0.76, 0.98)
-	mat_screen.emission_energy_multiplier = 1.1
-	var mat_gold_bar := _make_mat(Color(1.0, 0.82, 0.16), 0.20, 0.88)
+	mat_screen.emission = Color(0.25, 0.78, 0.98)
+	mat_screen.emission_energy_multiplier = 1.15
+	var mat_gold_bar := _make_mat(Color(1.0, 0.84, 0.16), 0.18, 0.88)
 	mat_gold_bar.emission_enabled = true
-	mat_gold_bar.emission = Color(0.92, 0.70, 0.10)
-	mat_gold_bar.emission_energy_multiplier = 0.45
+	mat_gold_bar.emission = Color(0.95, 0.72, 0.10)
+	mat_gold_bar.emission_energy_multiplier = 0.50
 
 	for sp in specs:
 		var r_id: String = str(sp["id"])
@@ -109,7 +120,7 @@ func _build_kontora_rooms() -> void:
 		r_root.position = sp["pos"]
 		add_child(r_root)
 
-		var floor_m := _make_box(Vector3(8.6, 0.10, 5.8), _make_mat(sp["carpet"], 0.85, 0.0))
+		var floor_m := _make_box(Vector3(8.6, 0.10, 5.8), _make_mat(sp["carpet"], 0.80, 0.0))
 		r_root.add_child(floor_m)
 
 		var desks: Array[Node3D] = []
@@ -159,7 +170,7 @@ func _build_kontora_rooms() -> void:
 			gold_display.position = Vector3(0.0, 0.08, 1.85)
 			r_root.add_child(gold_display)
 
-			var ped := _make_box(Vector3(2.2, 0.48, 0.85), _make_mat(Color(0.22, 0.26, 0.34), 0.45, 0.35))
+			var ped := _make_box(Vector3(2.2, 0.48, 0.85), _make_mat(Color(0.24, 0.28, 0.36), 0.42, 0.35))
 			ped.position = Vector3(0.0, 0.24, 0.0)
 			gold_display.add_child(ped)
 
@@ -176,11 +187,11 @@ func _build_kontora_rooms() -> void:
 				bar_node.rotation.y = (float(idx) - 2.0) * 0.08
 				gold_display.add_child(bar_node)
 
-		var lock_cover := _make_box(Vector3(8.3, 0.16, 5.5), _make_mat(Color(0.15, 0.18, 0.24), 0.92, 0.0))
+		var lock_cover := _make_box(Vector3(8.3, 0.16, 5.5), _make_mat(Color(0.16, 0.20, 0.28), 0.90, 0.0))
 		lock_cover.position = Vector3(0.0, 0.10, 0.0)
 		r_root.add_child(lock_cover)
 
-		var lbl := _make_label3d(r_id.to_upper(), Vector3(0.0, 3.2, 0.0), Color(1.0, 0.92, 0.45))
+		var lbl := _make_label3d(r_id.to_upper(), Vector3(0.0, 2.65, 0.25), Color(1.0, 0.94, 0.50))
 		r_root.add_child(lbl)
 
 		r_root.add_child(_make_click_body("kontora_room", r_id, Vector3(8.6, 2.8, 5.8)))
@@ -206,6 +217,13 @@ func _make_gold_bar_node(target_h: float, fallback_mat: Material) -> Node3D:
 
 
 func _refresh_rooms() -> void:
+	var short_names: Dictionary = {
+		"geologlar": "GEOLOGLAR",
+		"menejerlar": "MENEJERLAR",
+		"logistika": "LOGISTIKA",
+		"sotuv": "SOTUV"
+	}
+
 	for r_id in _room_data.keys():
 		var rd: Dictionary = _room_data[r_id]
 		var st: Dictionary = GameState.kontora.get(r_id, {})
@@ -230,14 +248,14 @@ func _refresh_rooms() -> void:
 			staff_nodes[i].is_active = staff_nodes[i].visible
 
 		var lbl: Label3D = rd["label"]
-		var r_name: String = str(cfg.get("name", r_id))
+		var tag: String = str(short_names.get(r_id, r_id.to_upper()))
 		if not is_unlocked:
-			lbl.text = "%s\n[YOPOQ | Ochish: $%s]" % [r_name, GameState.format_number(float(cfg.get("unlock_cost", 650.0)))]
-			lbl.modulate = Color(0.76, 0.84, 0.94)
+			lbl.text = "%s • $%s" % [tag, GameState.format_number(float(cfg.get("unlock_cost", 650.0)))]
+			lbl.modulate = Color(0.76, 0.88, 0.98)
 		else:
 			var pct: int = int(roundf(GameState.get_kontora_bonus(r_id) * 100.0))
-			lbl.text = "%s (+%d%%)\nLv.%d | Stol: %d/%d | Xodim: %d/%d" % [r_name, pct, lvl, d_cnt, lvl, s_cnt, d_cnt]
-			lbl.modulate = Color(1.0, 0.90, 0.36)
+			lbl.text = "%s +%d%% • Lv.%d" % [tag, pct, lvl]
+			lbl.modulate = Color(1.0, 0.92, 0.42)
 
 
 func _make_click_body(sel_type: String, sel_id: String, box_size: Vector3) -> StaticBody3D:
@@ -257,11 +275,12 @@ func _make_label3d(text: String, pos: Vector3, col: Color) -> Label3D:
 	var lbl := Label3D.new()
 	lbl.text = text
 	lbl.position = pos
-	lbl.font_size = 36
-	lbl.pixel_size = 0.014
+	lbl.font_size = 28
+	lbl.pixel_size = 0.0075
 	lbl.modulate = col
-	lbl.outline_size = 8
-	lbl.outline_modulate = Color(0.06, 0.08, 0.12)
+	lbl.outline_size = 7
+	lbl.outline_modulate = Color(0.05, 0.07, 0.11)
+	lbl.no_depth_test = true
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	return lbl
 

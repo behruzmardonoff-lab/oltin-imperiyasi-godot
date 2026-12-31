@@ -1,17 +1,16 @@
 class_name ModelLoader
 extends RefCounted
 
-## Auto-loader & AABB normalizer for 3D .glb / .gltf models in res://assets/models/.
+## Recursive .glb / .gltf auto-loader & AABB normalizer for res://assets/models/.
 ## Features:
-## - Exact asset mapping for core entities (workers, truck, warehouse, rocks, gold)
+## - Recursively scans res://assets/models/ (including nested Kenney pack subfolders)
+## - Handles raw .glb/.gltf as well as .glb.import and .glb.remap (Editor + Android exports)
 ## - Automatic bounding-box (AABB) normalization to target height or horizontal length
 ## - Feet / bottom surface aligned cleanly to y = 0.0 and centered on X/Z
-## - Dynamic DirAccess scanning with keyword matching for Kenney Factory & Industrial packs
+## - Prints a single concise discovery summary line on startup
 ## - Graceful null fallback when any file or pack folder is absent (0 errors)
 
 const MODELS_DIR := "res://assets/models/"
-const KENNEY_FACTORY_DIR := "res://assets/models/kenney_factory_kit_3.0/Models/GLB format/"
-const KENNEY_INDUSTRIAL_DIR := "res://assets/models/kenney_city-kit-industrial_2.0/Models/GLB format/"
 
 const ASSET_MAP: Dictionary = {
 	"worker": "res://assets/models/worker_field.glb",
@@ -24,14 +23,117 @@ const ASSET_MAP: Dictionary = {
 	"gold": "res://assets/models/Gold.glb"
 }
 
-static var _dir_cache: Dictionary = {}
+static var _initialized: bool = false
+static var _all_glb_paths: PackedStringArray = PackedStringArray()
+static var _by_filename_lower: Dictionary = {}
+static var _kenney_factory_paths: PackedStringArray = PackedStringArray()
+static var _kenney_industrial_paths: PackedStringArray = PackedStringArray()
 static var _scene_cache: Dictionary = {}
 
 
+static func ensure_initialized() -> void:
+	if _initialized:
+		return
+	_initialized = true
+	_all_glb_paths = PackedStringArray()
+	_by_filename_lower = {}
+	_kenney_factory_paths = PackedStringArray()
+	_kenney_industrial_paths = PackedStringArray()
+
+	var seen: Dictionary = {}
+	_scan_recursive(MODELS_DIR, seen)
+
+	# Also probe known ASSET_MAP paths via ResourceLoader.exists() for packed Android exports
+	for key in ASSET_MAP.keys():
+		var mapped_path: String = str(ASSET_MAP[key])
+		if not seen.has(mapped_path) and ResourceLoader.exists(mapped_path):
+			_register_glb(mapped_path, seen)
+
+	_all_glb_paths.sort()
+	_kenney_factory_paths.sort()
+	_kenney_industrial_paths.sort()
+
+	var has_worker: String = "OK" if _resolve_core_path("worker_field") != "" else "FALLBACK"
+	var has_truck: String = "OK" if _resolve_core_path("truck") != "" else "FALLBACK"
+	var has_warehouse: String = "OK" if _resolve_core_path("warehouse") != "" else "FALLBACK"
+	var has_rock: String = "OK" if _resolve_core_path("rock_medium") != "" else "FALLBACK"
+	var has_gold: String = "OK" if (_resolve_core_path("gold_rocks") != "" or _resolve_core_path("gold") != "") else "FALLBACK"
+	print(
+		"ModelLoader: found %d .glb files (worker=%s, truck=%s, warehouse=%s, rock=%s, gold=%s, kenney_factory=%d, kenney_industrial=%d)" % [
+			_all_glb_paths.size(),
+			has_worker,
+			has_truck,
+			has_warehouse,
+			has_rock,
+			has_gold,
+			_kenney_factory_paths.size(),
+			_kenney_industrial_paths.size()
+		]
+	)
+
+
+static func _scan_recursive(dir_path: String, seen: Dictionary) -> void:
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if dir == null:
+		return
+
+	var base_dir: String = dir_path if dir_path.ends_with("/") else dir_path + "/"
+	dir.list_dir_begin()
+	var entry: String = dir.get_next()
+	while entry != "":
+		if not entry.begins_with("."):
+			if dir.current_is_dir():
+				_scan_recursive(base_dir + entry + "/", seen)
+			else:
+				var clean_name: String = entry
+				if clean_name.ends_with(".import"):
+					clean_name = clean_name.substr(0, clean_name.length() - 7)
+				elif clean_name.ends_with(".remap"):
+					clean_name = clean_name.substr(0, clean_name.length() - 6)
+				var lower: String = clean_name.to_lower()
+				if lower.ends_with(".glb") or lower.ends_with(".gltf"):
+					_register_glb(base_dir + clean_name, seen)
+		entry = dir.get_next()
+	dir.list_dir_end()
+
+
+static func _register_glb(full_path: String, seen: Dictionary) -> void:
+	if seen.has(full_path):
+		return
+	seen[full_path] = true
+	_all_glb_paths.append(full_path)
+
+	var fname_lower: String = full_path.get_file().to_lower()
+	if not _by_filename_lower.has(fname_lower):
+		_by_filename_lower[fname_lower] = full_path
+
+	var path_lower: String = full_path.to_lower()
+	if path_lower.contains("factory"):
+		_kenney_factory_paths.append(full_path)
+	elif path_lower.contains("industrial"):
+		_kenney_industrial_paths.append(full_path)
+
+
+static func _resolve_core_path(key: String) -> String:
+	ensure_initialized()
+	if ASSET_MAP.has(key):
+		var exact_path: String = str(ASSET_MAP[key])
+		var exact_file_lower: String = exact_path.get_file().to_lower()
+		if _by_filename_lower.has(exact_file_lower):
+			return str(_by_filename_lower[exact_file_lower])
+		if ResourceLoader.exists(exact_path):
+			return exact_path
+	var key_glb: String = key.to_lower() + ".glb"
+	if _by_filename_lower.has(key_glb):
+		return str(_by_filename_lower[key_glb])
+	return ""
+
+
 static func try_load_model(model_name: String, target_scale: Vector3 = Vector3.ONE) -> Node3D:
-	if ASSET_MAP.has(model_name):
-		var mapped_path: String = str(ASSET_MAP[model_name])
-		var mapped_node: Node3D = load_normalized_path(mapped_path, 0.0, 0.0)
+	ensure_initialized()
+	var resolved: String = _resolve_core_path(model_name)
+	if resolved != "":
+		var mapped_node: Node3D = load_normalized_path(resolved, 0.0, 0.0)
 		if mapped_node != null:
 			mapped_node.scale = target_scale
 			return mapped_node
@@ -50,53 +152,79 @@ static func try_load_model(model_name: String, target_scale: Vector3 = Vector3.O
 
 
 static func load_worker(target_height: float = 1.45) -> Node3D:
-	return load_normalized_path(str(ASSET_MAP["worker_field"]), target_height, 0.0)
+	var path: String = _resolve_core_path("worker_field")
+	if path == "":
+		return null
+	return load_normalized_path(path, target_height, 0.0)
 
 
-static func load_truck(target_length: float = 3.2) -> Node3D:
-	return load_normalized_path(str(ASSET_MAP["truck"]), 0.0, target_length, true)
+static func load_truck(target_length: float = 3.4) -> Node3D:
+	var path: String = _resolve_core_path("truck")
+	if path == "":
+		return null
+	return load_normalized_path(path, 0.0, target_length, true)
 
 
-static func load_warehouse(target_height: float = 3.2) -> Node3D:
-	return load_normalized_path(str(ASSET_MAP["warehouse"]), target_height, 0.0)
+static func load_warehouse(target_height: float = 3.0) -> Node3D:
+	var path: String = _resolve_core_path("warehouse")
+	if path == "":
+		return null
+	return load_normalized_path(path, target_height, 0.0)
 
 
-static func load_rock(target_height: float = 1.1) -> Node3D:
-	return load_normalized_path(str(ASSET_MAP["rock_medium"]), target_height, 0.0)
+static func load_rock(target_height: float = 1.6) -> Node3D:
+	var path: String = _resolve_core_path("rock_medium")
+	if path == "":
+		return null
+	return load_normalized_path(path, target_height, 0.0)
 
 
 static func load_gold_rocks(target_height: float = 0.95) -> Node3D:
-	return load_normalized_path(str(ASSET_MAP["gold_rocks"]), target_height, 0.0)
+	var path: String = _resolve_core_path("gold_rocks")
+	if path == "":
+		return null
+	return load_normalized_path(path, target_height, 0.0)
 
 
 static func load_gold_bar(target_height: float = 0.28) -> Node3D:
-	return load_normalized_path(str(ASSET_MAP["gold"]), target_height, 0.0)
+	var path: String = _resolve_core_path("gold")
+	if path == "":
+		return null
+	return load_normalized_path(path, target_height, 0.0)
 
 
 static func load_factory_prop(keywords: PackedStringArray, target_height: float = 1.35, variant_index: int = 0) -> Node3D:
-	var path: String = find_pack_model_path(KENNEY_FACTORY_DIR, keywords, variant_index)
-	if path == "":
+	ensure_initialized()
+	if _kenney_factory_paths.is_empty():
 		return null
+	var path: String = _match_paths_by_keywords(_kenney_factory_paths, keywords, variant_index)
+	if path == "":
+		# Fallback to any Kenney Factory model so real 3D props still appear
+		path = _kenney_factory_paths[absi(variant_index) % _kenney_factory_paths.size()]
 	return load_normalized_path(path, target_height, 0.0)
 
 
-static func load_industrial_building(keywords: PackedStringArray, target_height: float = 3.2, variant_index: int = 0) -> Node3D:
-	var path: String = find_pack_model_path(KENNEY_INDUSTRIAL_DIR, keywords, variant_index)
-	if path == "":
+static func load_industrial_building(keywords: PackedStringArray, target_height: float = 3.4, variant_index: int = 0) -> Node3D:
+	ensure_initialized()
+	if _kenney_industrial_paths.is_empty():
 		return null
+	var path: String = _match_paths_by_keywords(_kenney_industrial_paths, keywords, variant_index)
+	if path == "":
+		path = _kenney_industrial_paths[absi(variant_index) % _kenney_industrial_paths.size()]
 	return load_normalized_path(path, target_height, 0.0)
 
 
-static func load_mapped_model(
-	key: String,
-	target_height: float = 0.0,
-	target_length: float = 0.0,
-	align_long_axis_z: bool = false,
-	extra_yaw_rad: float = 0.0
-) -> Node3D:
-	if not ASSET_MAP.has(key):
-		return null
-	return load_normalized_path(str(ASSET_MAP[key]), target_height, target_length, align_long_axis_z, extra_yaw_rad)
+static func _match_paths_by_keywords(pool: PackedStringArray, keywords: PackedStringArray, variant_index: int) -> String:
+	for kw in keywords:
+		var needle: String = kw.to_lower()
+		var matches: PackedStringArray = PackedStringArray()
+		for full_path in pool:
+			var fname: String = full_path.get_file().to_lower()
+			if fname.contains(needle):
+				matches.append(full_path)
+		if not matches.is_empty():
+			return matches[absi(variant_index) % matches.size()]
+	return ""
 
 
 static func load_normalized_path(
@@ -181,60 +309,6 @@ static func _accumulate_aabb(node: Node, parent_xform: Transform3D, state: Dicti
 
 	for child in node.get_children():
 		_accumulate_aabb(child, current_xform, state)
-
-
-static func scan_glb_files(dir_path: String) -> PackedStringArray:
-	if _dir_cache.has(dir_path):
-		return _dir_cache[dir_path] as PackedStringArray
-
-	var files: PackedStringArray = PackedStringArray()
-	if not DirAccess.dir_exists_absolute(dir_path):
-		_dir_cache[dir_path] = files
-		return files
-
-	var dir: DirAccess = DirAccess.open(dir_path)
-	if dir == null:
-		_dir_cache[dir_path] = files
-		return files
-
-	var seen: Dictionary = {}
-	var base_dir: String = dir_path if dir_path.ends_with("/") else dir_path + "/"
-	dir.list_dir_begin()
-	var fname: String = dir.get_next()
-	while fname != "":
-		if not dir.current_is_dir() and not fname.begins_with("."):
-			var clean_name: String = fname
-			if clean_name.ends_with(".remap"):
-				clean_name = clean_name.substr(0, clean_name.length() - 6)
-			var lower: String = clean_name.to_lower()
-			if (lower.ends_with(".glb") or lower.ends_with(".gltf")) and not seen.has(clean_name):
-				seen[clean_name] = true
-				files.append(base_dir + clean_name)
-		fname = dir.get_next()
-	dir.list_dir_end()
-
-	files.sort()
-	_dir_cache[dir_path] = files
-	return files
-
-
-static func find_pack_model_path(pack_dir: String, keywords: PackedStringArray, variant_index: int = 0) -> String:
-	var all_files: PackedStringArray = scan_glb_files(pack_dir)
-	if all_files.is_empty():
-		return ""
-
-	for kw in keywords:
-		var needle: String = kw.to_lower()
-		var matches: PackedStringArray = PackedStringArray()
-		for full_path in all_files:
-			var fname: String = full_path.get_file().to_lower()
-			if fname.contains(needle):
-				matches.append(full_path)
-		if not matches.is_empty():
-			var idx: int = absi(variant_index) % matches.size()
-			return matches[idx]
-
-	return ""
 
 
 static func find_animation_player(root: Node) -> AnimationPlayer:
